@@ -32,7 +32,7 @@ Buttons are hidden when the active list is empty.
 
 - Creates a `Blob` with `text/plain` MIME type
 - Triggers a download via a temporary `<a>` element with `URL.createObjectURL`
-- Filename: `learning-words.txt` or `familiar-words.txt` based on the active tab
+- Filename: `{tab}-words-{lang}.txt`, for example `learning-words-en.txt`
 
 ### Files Modified
 

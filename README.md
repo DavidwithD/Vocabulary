@@ -5,7 +5,7 @@ A Chrome extension that helps users build vocabulary in **English**, **French**,
 - 🟣 **Lavender** — unfamiliar words (click to add to learning list)
 - 🟠 **Amber** — learning words (click to mark as familiar)
 - Optional translations above highlighted words, made on your computer (Chrome 138 or later)
-- Words below your CEFR level are treated as "common" and not highlighted
+- Words at or below your CEFR level are treated as "common" and not highlighted
 
 ## Quick Start
 

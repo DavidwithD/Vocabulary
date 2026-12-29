@@ -89,13 +89,13 @@ Each language has a CEFR-graded word list organized by level:
 
 Three in-memory Sets provide O(1) lookup:
 
-- `baseWordSet` — familiar words (for current language)
+- `familiarWordSet` — familiar words (for current language)
 - `learningWordSet` — learning words (for current language)
 - `COMMON_WORDS` — CEFR common words (for current language and level)
 
-Three additional Sets accumulate unique lemmas during highlighting for page statistics:
+Four Maps from lemma to its DOM nodes are filled during highlighting. Clicks use them to update every occurrence of a word, and page statistics use the size of the first three:
 
-- `pageUnfamiliarLemmas`, `pageLearningLemmas`, `pageFamiliarLemmas`
+- `pageUnfamiliarLemmas`, `pageLearningLemmas`, `pageFamiliarLemmas`, `pageCommonLemmas`
 
 ## Highlighting Flow
 
@@ -106,8 +106,8 @@ Page Load
 Load language + word list from storage
     │
     ▼
-Build COMMON_WORDS Set (from CEFR_WORDS / CEFR_WORDS_FR / CEFR_WORDS_ES)
-Build familiar + learning Sets (from words_en / words_fr / words_es)
+Build COMMON_WORDS Set (from CEFR_WORDS or CEFR_WORDS_FR / _ES / _KO)
+Build familiar + learning Sets (from words_en / words_fr / words_es / words_ko)
     │
     ▼
 Walk all text nodes in DOM ──────────────────┐
@@ -115,7 +115,8 @@ Walk all text nodes in DOM ─────────────────�
     ▼                                        │
 For each word in text:                       │
   lemmatize (EN: compromise.js,              │
-             FR/ES: rule-based) → check Sets │
+             FR/ES/KO: rule-based)           │
+    → check Sets                             │
     │                                        │
     ├─ in familiar Set → <span> (no style)   │
     ├─ in learning Set → <span> (amber bg)   │
@@ -131,10 +132,10 @@ MutationObserver ─────────────────────
 Storage onChanged
     │
     ├─ language changed → Switch CEFR list + word list → re-highlight
-    ├─ words_xx changed → Rebuild word Sets → re-highlight
+    ├─ words_xx changed → Rebuild word Sets → re-highlight if they differ from the page
     └─ cefrLevel changed → Rebuild COMMON_WORDS Set → re-highlight
 
-Popup opens → sendMessage("getPageStats") → Content Script responds with Set sizes
+Popup opens → sendMessage("getPageStats") → Content Script responds with Map sizes
 ```
 
 ## Performance
@@ -149,11 +150,11 @@ A `Map<string, string>` caches `word → lemma` results per language (`lemmaCach
 
 ### Targeted Updates
 
-Click interactions use optimistic UI updates (swap CSS class/styles on existing spans) — no full-page re-highlight needed. Adding a common word as learning uses a targeted DOM walk to find and wrap just that word's text nodes, avoiding a full refresh.
+Click interactions use optimistic UI updates (swap CSS class/styles on existing spans) — no full-page re-highlight needed. Adding a common word as learning wraps just that word's text nodes, found through `pageCommonLemmas`.
 
 ### Page Statistics
 
-Unique word counts per category are tracked by adding lemmas to Sets during `processTextNode` — zero overhead since `Set.add()` is O(1) and piggybacks on the existing classification. The popup retrieves counts via message passing (`chrome.runtime.onMessage`) only when opened.
+Unique word counts per category are tracked by adding lemmas to Maps during `processTextNode` — almost no overhead, since adding is O(1) and piggybacks on the existing classification. The popup retrieves counts via message passing (`chrome.runtime.onMessage`) only when opened.
 
 ## Styling
 

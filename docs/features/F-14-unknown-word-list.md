@@ -36,9 +36,9 @@ The content script already maintains `pageUnfamiliarLemmas` (a `Map<lemma, Set<s
 ### Adding a Word to Learning
 
 Clicking "+" on an unknown word:
-1. Saves the word to `words_${lang}` storage with `status: 'learning'`
-2. The content script's `storage.onChanged` listener fires and moves the word's page spans from `pageUnfamiliarLemmas` to `pageLearningLemmas` (instant visual update on the page)
-3. The word is **optimistically removed** from the unknown list immediately, without a round-trip re-fetch
+1. Asks the service worker to save the word to `words_${lang}` with `status: 'learning'`
+2. The content script's `storage.onChanged` listener fires and re-highlights the page, since the stored list now differs
+3. Once saved, the word is removed from the unknown list without re-fetching it from the page
 4. The learning tab badge count updates
 
 ### Refresh Button
