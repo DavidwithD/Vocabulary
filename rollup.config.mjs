@@ -32,6 +32,21 @@ export default [
       }),
     ],
   },
+  // Background service worker bundle
+  {
+    input: 'src/background/main.ts',
+    output: {
+      file: 'dist/background.bundle.js',
+      format: 'iife',
+      sourcemap: true,
+    },
+    plugins: [
+      resolve(),
+      typescript({
+        tsconfig: './tsconfig.json',
+      }),
+    ],
+  },
 ];
 
 // Note: The data/*.js files (cefr-words.js, etc.) are loaded separately via manifest.json

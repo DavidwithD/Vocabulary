@@ -34,8 +34,9 @@
 | Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish)                                                                              | CEFR-graded vocabulary lists per language                                 |
 | NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish)                                                          | Lemmatization: map inflected forms to base forms                          |
 | Storage        | Chrome Storage API (`chrome.storage.local`)                                                                                                                                      | Persist word lists (per language), settings                               |
+| Service Worker | `src/background/*.ts`, `src/storage/history.ts`, `src/worker-client.ts` | Only writer of word lists and history; saves and imports backups |
 | Manifest       | `manifest.json`                                                                                                                                                                  | Extension configuration (Manifest V3)                                     |
-| Build Output   | `dist/content.bundle.js`, `dist/popup.bundle.js`                                                                                                                                 | Bundled TypeScript output                                                 |
+| Build Output   | `dist/content.bundle.js`, `dist/popup.bundle.js`, `dist/background.bundle.js`                                                                                                                                 | Bundled TypeScript output                                                 |
 
 ## Data Model
 
@@ -63,6 +64,9 @@ Words are stored per language in `chrome.storage.local`:
 | `words_en`         | array                      | `[]`    | English word list (`{ word, status }`) |
 | `words_fr`         | array                      | `[]`    | French word list (`{ word, status }`)  |
 | `words_es`         | array                      | `[]`    | Spanish word list (`{ word, status }`) |
+| `lastBackupAt` | number | `0` | When the last backup was saved (ms) |
+
+Status changes are recorded in IndexedDB; see [F-15](features/F-15-history-and-backup.md). The page and popup send changes to the service worker instead of writing word lists themselves.
 
 Words without a `status` field default to `"familiar"` (backward compatible). Legacy `words` key is auto-migrated to `words_en`.
 

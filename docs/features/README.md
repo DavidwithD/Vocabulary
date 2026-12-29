@@ -18,6 +18,7 @@
 | F-12 | [Spanish Language Support](F-12-spanish-language.md) | `done` | Language selector with Spanish CEFR word list and lemmatizer |
 | F-13 | [Word Filtering](F-13-word-filtering.md) | `in-progress` | Skip single-letter tokens and non-Latin characters per language |
 | F-14 | [Unknown Word List](F-14-unknown-word-list.md) | `done` | Temporary per-page unknown word list in popup with add-to-learning action |
+| F-15 | [Word History & Backup](F-15-history-and-backup.md) | `done` | Record status changes in IndexedDB; export, import and weekly backup file |
 
 <!-- Add new features here -->
 

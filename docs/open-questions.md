@@ -7,7 +7,8 @@ Unresolved items, ideas, and things to investigate. Move items out of here once 
 - [ ] Should clicking a highlighted word show its definition (tooltip/popup)?
 - [x] Should there be an on/off toggle for highlighting?
   - **Resolved in F-08:** Highlight toggle added to popup
-- [ ] Export/import word list?
+- [x] Export/import word list?
+  - **Resolved in F-15:** JSON backup with import, plus a weekly automatic backup
 - [ ] Highlight color customization?
 - [x] Should "seen" state (clicked → blue) persist across page loads?
   - **Resolved in F-04:** Replaced by three-state lifecycle (unfamiliar → learning → familiar) which persists via `chrome.storage.local`

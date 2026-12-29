@@ -24,7 +24,6 @@ export let COMMON_WORDS = new Set<string>(); // Common words at or below the use
 
 export let familiarWordSet = new Set<string>(); // Familiar words
 export let learningWordSet = new Set<string>(); // Learning words
-export let lastLocalUpdate = 0; // Timestamp of last local update to skip redundant re-highlights
 export let highlightEnabled = true; // Whether highlighting and click interactions are active
 
 // Page-level lemma → DOM node maps (accumulated during processTextNode)
@@ -52,10 +51,6 @@ export function setFamiliarWordSet(words: Set<string>): void {
 
 export function setLearningWordSet(words: Set<string>): void {
   learningWordSet = words;
-}
-
-export function setLastLocalUpdate(time: number): void {
-  lastLocalUpdate = time;
 }
 
 export function setHighlightEnabled(enabled: boolean): void {

@@ -12,6 +12,8 @@ export interface StoreData {
   language: Language;
   cefrLevel: CefrLevel;
   highlightEnabled: boolean;
+  /** When the last backup file was saved (ms since the epoch), 0 if never */
+  lastBackupAt: number;
 }
 
 /** Typed change records passed to subscribe() listeners */
@@ -26,6 +28,7 @@ const DEFAULTS: StoreData = {
   language: 'en',
   cefrLevel: 'B2',
   highlightEnabled: true,
+  lastBackupAt: 0,
 };
 
 /** Get a single typed value, returning the built-in default if unset. */
@@ -54,8 +57,12 @@ export function set<K extends keyof StoreData>(
   key: K,
   value: StoreData[K]
 ): Promise<void> {
-  return new Promise((resolve) => {
-    chrome.storage.local.set({ [key]: value }, resolve);
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set({ [key]: value }, () => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve();
+    });
   });
 }
 

@@ -16,7 +16,10 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "unlimitedStorage", "alarms", "downloads"],
+  "background": {
+    "service_worker": "dist/background.bundle.js"
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
