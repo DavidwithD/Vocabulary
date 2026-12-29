@@ -4,16 +4,17 @@
 
 import type { CefrLevel, Language, WordEntry, WordStatus } from '../types';
 import * as store from '../storage/store';
+import { changeWord } from '../worker-client';
 import {
   FAMILIAR_CLASS,
   UNKNOWN_CLASS,
   LEARNING_CLASS,
   DEFAULT_CEFR_LEVEL,
   DEFAULT_LANGUAGE,
+  currentLanguage,
   familiarWordSet,
   learningWordSet,
   highlightEnabled,
-  lastLocalUpdate,
   pageUnfamiliarLemmas,
   pageLearningLemmas,
   pageFamiliarLemmas,
@@ -21,7 +22,6 @@ import {
   setCurrentLanguage,
   setFamiliarWordSet,
   setLearningWordSet,
-  setLastLocalUpdate,
   setHighlightEnabled,
   getWordsKey,
   buildCommonWordsSet,
@@ -35,24 +35,45 @@ import {
   createWordSpan,
 } from './highlighter';
 
-/**
- * Persist a lemma with the given status in chrome.storage and update the in-memory word set.
- * If the word already exists in storage, its status is updated; otherwise it is added.
- */
-export function saveWord(lemma: string, status: WordStatus, targetSet: Set<string>): void {
-  targetSet.add(lemma);
-  setLastLocalUpdate(Date.now());
+// Changes shown on this page that the service worker hasn't confirmed yet
+let pendingChanges = 0;
 
+function isSameSet(a: Set<string>, b: Set<string>): boolean {
+  return a.size === b.size && [...a].every((item) => b.has(item));
+}
+
+/**
+ * Bring the page in line with the stored word list, re-highlighting only if they differ.
+ * Waits for pending clicks, since storage doesn't include them yet.
+ */
+async function syncWithStorage(): Promise<void> {
   const key = getWordsKey();
-  store.get(key).then((words) => {
-    const index = words.findIndex((entry) => entry.word.toLowerCase() === lemma);
-    if (index !== -1) {
-      words[index] = { ...words[index], status };
-    } else {
-      words.unshift({ word: lemma, status });
-    }
-    store.set(key, words);
-  });
+  const { familiar, learning } = buildWordSets(await store.get(key));
+  if (pendingChanges > 0 || key !== getWordsKey()) return;
+  if (isSameSet(familiar, familiarWordSet) && isSameSet(learning, learningWordSet)) return;
+
+  setFamiliarWordSet(familiar);
+  setLearningWordSet(learning);
+  if (highlightEnabled) refreshHighlighting();
+}
+
+/**
+ * Update the in-memory word set right away, then have the service worker persist the change.
+ * If saving fails, the page falls back to what is stored.
+ */
+export async function saveWord(
+  lemma: string,
+  status: WordStatus,
+  targetSet: Set<string>
+): Promise<void> {
+  targetSet.add(lemma);
+  pendingChanges++;
+  try {
+    await changeWord(currentLanguage, lemma, status, 'page');
+  } finally {
+    pendingChanges--;
+    await syncWithStorage();
+  }
 }
 
 /**
@@ -129,6 +150,7 @@ function addCommonWordAsLearning(): void {
       textNode?.nodeType !== Node.TEXT_NODE) return;
 
   const lemma = (textNode as any).lemma;
+  if (!lemma) return; // text the highlighter hasn't processed
 
   selection?.removeAllRanges();
   saveWord(lemma, 'learning', learningWordSet);
@@ -319,16 +341,7 @@ store.subscribe((changes) => {
     // Word list changed for the current language
     const wordsKey = getWordsKey();
     if (changes[wordsKey]) {
-      // If update happened less than 500ms ago, it was from this page - skip refresh
-      if (Date.now() - lastLocalUpdate < 500) return;
-
-      // Update from another source (popup, another tab) - need full refresh
-      const { familiar, learning } = buildWordSets(
-        changes[wordsKey]!.newValue ?? []
-      );
-      setFamiliarWordSet(familiar);
-      setLearningWordSet(learning);
-      if (highlightEnabled) refreshHighlighting();
+      syncWithStorage();
     }
   } catch {
     // Extension context invalidated

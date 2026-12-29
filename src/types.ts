@@ -17,6 +17,38 @@ export interface WordEntry {
   status?: WordStatus;
 }
 
+/** Where a word stands, including words that are in no list */
+export type TrackedStatus = WordStatus | 'unknown';
+
+/** Which UI a word change came from */
+export type ChangeSource = 'page' | 'popup';
+
+/** One status change, as stored in the history database */
+export interface WordEvent {
+  id: string;
+  /** Milliseconds since the epoch */
+  time: number;
+  lang: Language;
+  word: string;
+  from: TrackedStatus;
+  to: TrackedStatus;
+  source: ChangeSource;
+}
+
+/** Contents of an exported backup file */
+export interface Backup {
+  format: 'vocabulary-builder-backup';
+  version: 1;
+  exportedAt: string;
+  words: Record<Language, WordEntry[]>;
+  events: WordEvent[];
+}
+
+export interface ImportSummary {
+  wordsAdded: number;
+  eventsInFile: number;
+}
+
 /** CEFR word data organized by level */
 export type CefrWordData = Record<CefrLevel, string[]>;
 
@@ -55,6 +87,35 @@ export interface UnknownWordsRequest {
 export interface UnknownWordsResponse {
   words: string[];
 }
+
+export interface ChangeWordRequest {
+  type: 'changeWord';
+  lang: Language;
+  word: string;
+  to: TrackedStatus;
+  source: ChangeSource;
+}
+
+export interface ExportBackupRequest {
+  type: 'exportBackup';
+}
+
+export interface ImportBackupRequest {
+  type: 'importBackup';
+  /** Raw text of a backup file */
+  text: string;
+}
+
+/** Messages handled by the background service worker */
+export type WorkerRequest =
+  | ChangeWordRequest
+  | ExportBackupRequest
+  | ImportBackupRequest;
+
+/** Errors don't survive message passing, so the worker replies with an envelope */
+export type WorkerReply =
+  | { ok: true; result?: ImportSummary }
+  | { ok: false; error: string };
 
 /** Build result of splitting words into familiar/learning Sets */
 export interface WordSetsResult {

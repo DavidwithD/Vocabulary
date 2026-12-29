@@ -7,10 +7,12 @@ import type {
   CefrLevel,
   WordEntry,
   WordStatus,
+  TrackedStatus,
   PageStatsResponse,
   UnknownWordsResponse,
 } from '../types';
 import * as store from '../storage/store';
+import { changeWord, exportBackup, importBackup } from '../worker-client';
 
 // Language selector
 const languageSelect = document.getElementById('language') as HTMLSelectElement;
@@ -136,10 +138,9 @@ unknownList.addEventListener('click', (e: MouseEvent) => {
   const word = btn.dataset.word?.toLowerCase();
   if (!word) return;
 
-  store.getWords(currentLang).then((words) => {
+  store.getWords(currentLang).then(async (words) => {
     if (!words.some((e) => e.word.toLowerCase() === word)) {
-      words.unshift({ word, status: 'learning' });
-      saveWords(words);
+      await changeWord(currentLang, word, 'learning', 'popup');
     }
     // Optimistic removal from unknown list
     unknownWords = unknownWords.filter((w) => w !== word);
@@ -159,10 +160,6 @@ refreshBtn.addEventListener('click', () => {
 
 function loadWords(): void {
   store.getWords(currentLang).then(renderWords);
-}
-
-function saveWords(words: WordEntry[]): void {
-  store.setWords(currentLang, words);
 }
 
 function renderWords(words: WordEntry[]): void {
@@ -243,31 +240,10 @@ function escapeHtml(text: string): string {
   return div.innerHTML;
 }
 
-// Handle promote, demote, and delete using word as identifier
-function handleWordAction(
-  action: 'promote' | 'demote' | 'delete',
-  targetWord: string
-): void {
-  store.getWords(currentLang).then((words) => {
-    let updated: WordEntry[];
-    if (action === 'promote') {
-      updated = words.map((e) =>
-        e.word.toLowerCase() === targetWord
-          ? { ...e, status: 'familiar' as const }
-          : e
-      );
-    } else if (action === 'demote') {
-      updated = words.map((e) =>
-        e.word.toLowerCase() === targetWord
-          ? { ...e, status: 'learning' as const }
-          : e
-      );
-    } else {
-      updated = words.filter((e) => e.word.toLowerCase() !== targetWord);
-    }
-    saveWords(updated);
-    renderWords(updated);
-  });
+// Move a word to another list, or out of both with 'unknown'
+async function moveWord(word: string, to: TrackedStatus): Promise<void> {
+  await changeWord(currentLang, word, to, 'popup');
+  loadWords();
 }
 
 learningList.addEventListener('click', (e: MouseEvent) => {
@@ -276,9 +252,9 @@ learningList.addEventListener('click', (e: MouseEvent) => {
   const word = btn.dataset.word?.toLowerCase();
   if (!word) return;
   if (btn.classList.contains('promote-btn')) {
-    handleWordAction('promote', word);
+    moveWord(word, 'familiar');
   } else if (btn.classList.contains('delete-btn')) {
-    handleWordAction('delete', word);
+    moveWord(word, 'unknown');
   }
 });
 
@@ -288,9 +264,9 @@ familiarList.addEventListener('click', (e: MouseEvent) => {
   const word = btn.dataset.word?.toLowerCase();
   if (!word) return;
   if (btn.classList.contains('demote-btn')) {
-    handleWordAction('demote', word);
+    moveWord(word, 'learning');
   } else if (btn.classList.contains('delete-btn')) {
-    handleWordAction('delete', word);
+    moveWord(word, 'unknown');
   }
 });
 
@@ -411,3 +387,45 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     }
   );
 });
+
+// ============================================================
+// Backup
+// ============================================================
+
+const backupStatus = document.getElementById('backupStatus') as HTMLSpanElement;
+const exportBtn = document.getElementById('exportBtn') as HTMLButtonElement;
+const importBtn = document.getElementById('importBtn') as HTMLButtonElement;
+const importFile = document.getElementById('importFile') as HTMLInputElement;
+
+async function showLastBackup(): Promise<void> {
+  const time = await store.get('lastBackupAt');
+  backupStatus.textContent = time
+    ? `Last backup: ${new Date(time).toLocaleDateString()}`
+    : 'No backup yet';
+}
+
+function showBackupError(error: Error): void {
+  backupStatus.textContent = error.message;
+}
+
+exportBtn.addEventListener('click', () => {
+  exportBackup().then(showLastBackup).catch(showBackupError);
+});
+
+importBtn.addEventListener('click', () => importFile.click());
+
+importFile.addEventListener('change', async () => {
+  const file = importFile.files?.[0];
+  if (!file) return;
+  try {
+    const { wordsAdded, eventsInFile } = await importBackup(await file.text());
+    backupStatus.textContent = `Added ${wordsAdded} words, read ${eventsInFile} history entries`;
+    loadWords();
+  } catch (error) {
+    showBackupError(error as Error);
+  } finally {
+    importFile.value = ''; // let the same file be picked again
+  }
+});
+
+showLastBackup();

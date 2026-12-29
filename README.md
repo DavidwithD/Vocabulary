@@ -41,6 +41,9 @@ src/                    # TypeScript source
     lemmatizer.ts       # Lemmatization dispatcher
     lemmatizer-fr.ts    # French lemmatizer
     lemmatizer-es.ts    # Spanish lemmatizer
+  background/           # Service worker: saves words, history and backups
+  storage/              # chrome.storage and IndexedDB wrappers
+  worker-client.ts      # Requests to the service worker
   popup/
     popup.ts            # Popup UI logic
   types.ts              # Shared type definitions
