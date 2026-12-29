@@ -106,15 +106,26 @@ export interface ImportBackupRequest {
   text: string;
 }
 
+export interface TranslateWordsRequest {
+  type: 'translateWords';
+  lang: Language;
+  target: string;
+  words: string[];
+}
+
 /** Messages handled by the background service worker */
 export type WorkerRequest =
   | ChangeWordRequest
   | ExportBackupRequest
-  | ImportBackupRequest;
+  | ImportBackupRequest
+  | TranslateWordsRequest;
+
+/** What a request can return: an import summary, or translations by word */
+export type WorkerResult = ImportSummary | Record<string, string>;
 
 /** Errors don't survive message passing, so the worker replies with an envelope */
 export type WorkerReply =
-  | { ok: true; result?: ImportSummary }
+  | { ok: true; result?: WorkerResult }
   | { ok: false; error: string };
 
 /** Build result of splitting words into familiar/learning Sets */

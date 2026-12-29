@@ -8,12 +8,14 @@ import type {
   ImportSummary,
   WorkerReply,
   WorkerRequest,
+  WorkerResult,
 } from '../types';
 import * as store from '../storage/store';
 import { getEvents, putEvents } from '../storage/history';
 import { createBackup, isBackupDue, isEmpty, LANGUAGES, parseBackup } from './backup';
 import { downloadJson, onDownloadSaved } from './download';
 import { createQueue } from './queue';
+import { translateWords } from './translate';
 import { getStatus, mergeWords, missingFromHistory, withStatus } from './word-list';
 
 const BACKUP_ALARM = 'backup-check';
@@ -93,7 +95,7 @@ async function backUpIfDue(): Promise<void> {
   if (!isEmpty(backup)) await saveBackup(backup);
 }
 
-function handleRequest(request: WorkerRequest): Promise<ImportSummary | void> {
+function handleRequest(request: WorkerRequest): Promise<WorkerResult | void> {
   switch (request.type) {
     case 'changeWord':
       return enqueueWrite(() => changeWord(request));
@@ -101,6 +103,8 @@ function handleRequest(request: WorkerRequest): Promise<ImportSummary | void> {
       return enqueueBackup(exportBackup);
     case 'importBackup':
       return enqueueWrite(() => importBackup(request.text));
+    case 'translateWords':
+      return translateWords(request.lang, request.target, request.words);
   }
 }
 

@@ -12,6 +12,9 @@ export interface StoreData {
   language: Language;
   cefrLevel: CefrLevel;
   highlightEnabled: boolean;
+  translationEnabled: boolean;
+  /** Language to translate words into, '' until one is chosen */
+  translationLanguage: string;
   /** When the last backup file was saved (ms since the epoch), 0 if never */
   lastBackupAt: number;
 }
@@ -28,6 +31,8 @@ const DEFAULTS: StoreData = {
   language: 'en',
   cefrLevel: 'B2',
   highlightEnabled: true,
+  translationEnabled: false,
+  translationLanguage: '',
   lastBackupAt: 0,
 };
 

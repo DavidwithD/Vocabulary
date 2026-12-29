@@ -12,7 +12,9 @@ import type {
   UnknownWordsResponse,
 } from '../types';
 import * as store from '../storage/store';
+import { matchLanguage, TRANSLATION_LANGUAGES } from '../translation-languages';
 import { changeWord, exportBackup, importBackup } from '../worker-client';
+import { downloadLanguagePack, isLanguagePackReady } from './language-pack';
 
 // Language selector
 const languageSelect = document.getElementById('language') as HTMLSelectElement;
@@ -296,6 +298,7 @@ chrome.storage.local.get(
     languageSelect.value = currentLang;
     loadWords();
     loadUnknownWords();
+    loadTranslationSettings();
   }
 );
 
@@ -304,6 +307,7 @@ languageSelect.addEventListener('change', () => {
   store.set('language', currentLang);
   loadWords();
   if (activeTab === 'unknown') loadUnknownWords();
+  if (translationToggle.checked) turnOnTranslation();
 });
 
 // CEFR level setting
@@ -332,6 +336,74 @@ chrome.storage.local.get(
 
 cefrLevelSelect.addEventListener('change', () => {
   store.set('cefrLevel', cefrLevelSelect.value as CefrLevel);
+});
+
+// ============================================================
+// Translation settings
+// ============================================================
+
+const translationToggle = document.getElementById('translationToggle') as HTMLInputElement;
+const translationSelect = document.getElementById('translationLanguage') as HTMLSelectElement;
+const translationStatus = document.getElementById('translationStatus') as HTMLDivElement;
+let translationRequest = 0;
+
+Object.entries(TRANSLATION_LANGUAGES).forEach(([code, name]) => {
+  translationSelect.add(new Option(name, code));
+});
+
+async function loadTranslationSettings(): Promise<void> {
+  const { translationEnabled, translationLanguage } = await store.getMany([
+    'translationEnabled',
+    'translationLanguage',
+  ]);
+  translationToggle.checked = translationEnabled;
+  translationSelect.value = translationLanguage || matchLanguage(navigator.language);
+  if (translationEnabled && !(await isLanguagePackReady(currentLang, translationLanguage))) {
+    translationStatus.textContent =
+      'The language pack is missing. Turn translation off and on to download it.';
+  }
+}
+
+/**
+ * Download the language pack, then turn translation on.
+ * It is off meanwhile, so pages only ask for translations that Chrome can make.
+ */
+async function turnOnTranslation(): Promise<void> {
+  const request = ++translationRequest;
+  const target = translationSelect.value;
+  const showProgress = (fraction: number) => {
+    if (request !== translationRequest) return;
+    translationStatus.textContent =
+      `Downloading language pack: ${Math.round(fraction * 100)}%. Keep this window open.`;
+  };
+  translationStatus.textContent = 'Preparing translation…';
+  try {
+    await store.set('translationEnabled', false);
+    await downloadLanguagePack(currentLang, target, showProgress);
+    if (request !== translationRequest) return;
+    await store.set('translationLanguage', target);
+    await store.set('translationEnabled', true);
+    translationStatus.textContent = '';
+  } catch (error) {
+    if (request !== translationRequest) return;
+    translationToggle.checked = false;
+    translationStatus.textContent = (error as Error).message;
+  }
+}
+
+function turnOffTranslation(): void {
+  translationRequest++; // ignore a download that is still running
+  translationStatus.textContent = '';
+  store.set('translationEnabled', false);
+}
+
+translationToggle.addEventListener('change', () => {
+  if (translationToggle.checked) turnOnTranslation();
+  else turnOffTranslation();
+});
+
+translationSelect.addEventListener('change', () => {
+  if (translationToggle.checked) turnOnTranslation();
 });
 
 // Copy and Download handlers

@@ -19,6 +19,7 @@
 | F-13 | [Word Filtering](F-13-word-filtering.md) | `in-progress` | Skip single-letter tokens and non-Latin characters per language |
 | F-14 | [Unknown Word List](F-14-unknown-word-list.md) | `done` | Temporary per-page unknown word list in popup with add-to-learning action |
 | F-15 | [Word History & Backup](F-15-history-and-backup.md) | `done` | Record status changes in IndexedDB; export, import and weekly backup file |
+| F-16 | [Word Translations](F-16-word-translations.md) | `done` | Show a translation above unknown and learning words |
 
 <!-- Add new features here -->
 

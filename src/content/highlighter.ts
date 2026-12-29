@@ -16,6 +16,7 @@ import {
   pageCommonLemmas,
 } from './state';
 import { lemmatizeSentence } from './lemmatizer';
+import { queueTranslation, removeTranslations } from './translations';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
@@ -58,6 +59,8 @@ export function removeHighlights(root: Element | Document): void {
   } else {
     root.body?.normalize();
   }
+
+  removeTranslations();
 
   // Reset page stats and node maps for full re-highlight
   pageUnfamiliarLemmas.clear();
@@ -254,9 +257,11 @@ function trackLemma(
       break;
     case 'learning':
       addToLemmaMap(pageLearningLemmas, lemma, node as HTMLSpanElement);
+      queueTranslation(lemma);
       break;
     case 'unknown':
       addToLemmaMap(pageUnfamiliarLemmas, lemma, node as HTMLSpanElement);
+      queueTranslation(lemma);
       break;
     case 'common':
       addToLemmaMap(pageCommonLemmas, lemma, node as Text);

@@ -23,6 +23,8 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **word-list.test.ts** — Word status changes and merging
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time
+- **translate.test.ts** — Cleaning, caching and retrying translations
+- **translation-languages.test.ts** — Matching the browser's language
 
 ## Adding New Tests
 

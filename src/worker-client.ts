@@ -9,9 +9,10 @@ import type {
   TrackedStatus,
   WorkerReply,
   WorkerRequest,
+  WorkerResult,
 } from './types';
 
-async function send(request: WorkerRequest): Promise<ImportSummary | undefined> {
+async function send(request: WorkerRequest): Promise<WorkerResult | undefined> {
   const reply: WorkerReply = await chrome.runtime.sendMessage(request);
   if (!reply.ok) throw new Error(reply.error);
   return reply.result;
@@ -35,4 +36,13 @@ export async function exportBackup(): Promise<void> {
 /** Merge the text of a backup file into the stored words and history. */
 export async function importBackup(text: string): Promise<ImportSummary> {
   return (await send({ type: 'importBackup', text })) as ImportSummary;
+}
+
+/** Translate words, returned by word. An empty translation means there is nothing to show. */
+export async function translateWords(
+  lang: Language,
+  target: string,
+  words: string[]
+): Promise<Record<string, string>> {
+  return (await send({ type: 'translateWords', lang, target, words })) as Record<string, string>;
 }
