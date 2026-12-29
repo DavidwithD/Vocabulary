@@ -1,0 +1,38 @@
+/* Translations above words; attributes are set by src/content/translations.ts */
+
+[data-vocab-rows] {
+  line-height: 2.1 !important;
+}
+
+/* Room for the first row's translations where they would be cut off */
+[data-vocab-first-row] {
+  padding-top: 0.5em !important;
+}
+
+.vocab-builder-unknown[data-vocab-translation],
+.vocab-builder-learning[data-vocab-translation] {
+  position: relative;
+}
+
+.vocab-builder-unknown[data-vocab-translation]::before,
+.vocab-builder-learning[data-vocab-translation]::before {
+  /* The empty alternative text keeps screen readers from reading it mid-sentence */
+  content: attr(data-vocab-translation) / '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Slightly wider than the word, but not into the next word's translation */
+  max-width: calc(100% + 0.5em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: normal clamp(10px, 0.6em, 16px) / 1.15 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-indent: 0;
+  text-transform: none;
+  /* Mid-grey is readable on both light and dark pages */
+  color: #808080;
+  pointer-events: none;
+  user-select: none;
+}

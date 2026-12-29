@@ -25,6 +25,33 @@ declare global {
   /** CEFR word data for Spanish (loaded from data/cefr-words-es.js) */
   const CEFR_WORDS_ES: CefrWordData;
 
+  /** Chrome's built-in translator, missing before Chrome 138 */
+  type TranslatorAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
+
+  interface TranslatorPair {
+    sourceLanguage: string;
+    targetLanguage: string;
+  }
+
+  interface TranslatorMonitor {
+    addEventListener(
+      type: 'downloadprogress',
+      listener: (event: { loaded: number }) => void
+    ): void;
+  }
+
+  interface Translator {
+    translate(text: string): Promise<string>;
+    destroy(): void;
+  }
+
+  const Translator: {
+    availability(pair: TranslatorPair): Promise<TranslatorAvailability>;
+    create(
+      options: TranslatorPair & { monitor?: (monitor: TranslatorMonitor) => void }
+    ): Promise<Translator>;
+  };
+
   /** Chrome extension APIs */
   namespace chrome {
     namespace storage {

@@ -141,6 +141,12 @@ ul li .delete-btn:hover {
   cursor: pointer;
 }
 
+.translation-status:not(:empty) {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #868e96;
+}
+
 /* Page statistics */
 .page-stats {
   display: flex;

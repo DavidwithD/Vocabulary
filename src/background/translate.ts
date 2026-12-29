@@ -1,0 +1,52 @@
+// ============================================================
+// Word translation with Chrome's built-in, on-device Translator
+// ============================================================
+
+import type { Language } from '../types';
+
+// Both last until Chrome stops the worker; translating again takes only milliseconds
+const translators = new Map<string, Promise<Translator>>();
+const translations = new Map<string, string>();
+
+/** Tidy a translated word. Empty if there is nothing useful to show, as for most names. */
+export function cleanTranslation(word: string, translated: string): string {
+  const text = translated.trim().replace(/[.。]+$/, '');
+  return text.toLowerCase() === word.toLowerCase() ? '' : text;
+}
+
+function getTranslator(source: Language, target: string): Promise<Translator> {
+  const pair = `${source}:${target}`;
+  let translator = translators.get(pair);
+  if (!translator) {
+    translator = Translator.create({ sourceLanguage: source, targetLanguage: target });
+    // Let a later request try again, e.g. once the language pack is downloaded
+    translator.catch(() => translators.delete(pair));
+    translators.set(pair, translator);
+  }
+  return translator;
+}
+
+/** Translate words one by one. Fails if the popup hasn't downloaded the language pack. */
+export async function translateWords(
+  source: Language,
+  target: string,
+  words: string[]
+): Promise<Record<string, string>> {
+  if (typeof Translator === 'undefined') throw new Error('Translation needs a newer Chrome');
+  const translator = await getTranslator(source, target);
+  const result: Record<string, string> = {};
+  for (const word of words) {
+    const key = `${source}:${target}:${word}`;
+    let text = translations.get(key);
+    if (text === undefined) {
+      const translated = await translator.translate(word).catch((error) => {
+        translators.delete(`${source}:${target}`); // it may be broken, so make a new one next time
+        throw error;
+      });
+      text = cleanTranslation(word, translated);
+      translations.set(key, text);
+    }
+    result[word] = text;
+  }
+  return result;
+}

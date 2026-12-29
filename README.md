@@ -4,6 +4,7 @@ A Chrome extension that helps users build vocabulary in **English**, **French**,
 
 - 🟣 **Lavender** — unfamiliar words (click to add to learning list)
 - 🟠 **Amber** — learning words (click to mark as familiar)
+- Optional translations above highlighted words, made on your computer (Chrome 138 or later)
 - Words below your CEFR level are treated as "common" and not highlighted
 
 ## Quick Start
@@ -34,6 +35,7 @@ npm run typecheck  # Type check without emitting
 ```
 src/                    # TypeScript source
   content/              # Content script modules
+    translations.ts     # Translations above words
     main.ts             # Entry point
     state.ts            # Global state and constants
     highlighter.ts      # DOM highlighting logic
@@ -52,6 +54,7 @@ src/                    # TypeScript source
 dist/                   # Built bundles (git-ignored)
 data/                   # CEFR word lists (auto-generated)
 vendor/                 # Third-party libs (compromise.js)
+content/                # CSS added to web pages
 popup/                  # Popup HTML and CSS
 scripts/                # Node.js build scripts for CEFR data
 docs/                   # Documentation

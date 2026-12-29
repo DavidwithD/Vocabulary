@@ -37,6 +37,23 @@
         </select>
       </div>
 
+      <div class="settings-row">
+        <label for="translationToggle">Translate words</label>
+        <label class="switch">
+          <input type="checkbox" id="translationToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <label for="translationLanguage">Translate into:</label>
+        <select id="translationLanguage">
+          <option value="">Choose…</option>
+        </select>
+      </div>
+
+      <div id="translationStatus" class="translation-status" role="status"></div>
+
       <div id="pageStats" class="page-stats"></div>
 
       <div class="tabs">

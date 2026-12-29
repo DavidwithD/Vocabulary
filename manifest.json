@@ -30,6 +30,7 @@
         "data/cefr-words-es.js",
         "dist/content.bundle.js"
       ],
+      "css": ["content/translations.css"],
       "run_at": "document_idle"
     }
   ]

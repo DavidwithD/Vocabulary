@@ -34,6 +34,7 @@ import {
   refreshHighlighting,
   createWordSpan,
 } from './highlighter';
+import { getTranslationError, queueTranslation, setTargetLanguage } from './translations';
 
 // Changes shown on this page that the service worker hasn't confirmed yet
 let pendingChanges = 0;
@@ -135,6 +136,7 @@ function demoteToLearning(lemma: string): void {
   saveWord(lemma, 'learning', learningWordSet);
   moveSpans(lemma, pageFamiliarLemmas, pageLearningLemmas,
     LEARNING_CLASS, { bg: '#fff3e0', color: '#e65100', cursor: 'pointer' });
+  queueTranslation(lemma);
 }
 
 /**
@@ -172,6 +174,7 @@ function addCommonWordAsLearning(): void {
     learningSet.add(span);
   }
   pageCommonLemmas.delete(lemma);
+  queueTranslation(lemma);
 }
 
 // ============================================================
@@ -225,6 +228,14 @@ document.addEventListener('dblclick', (e: MouseEvent) => {
 // ============================================================
 // Initialization and storage listeners
 // ============================================================
+
+async function applyTranslationSettings(): Promise<void> {
+  const { translationEnabled, translationLanguage } = await store.getMany([
+    'translationEnabled',
+    'translationLanguage',
+  ]);
+  setTargetLanguage(translationEnabled ? translationLanguage : null);
+}
 
 // Highlight dynamically added content (SPAs, infinite scroll, etc.)
 const observer = new MutationObserver((mutations) => {
@@ -294,6 +305,8 @@ chrome.storage.local.get(
     setLearningWordSet(learning);
     setHighlightEnabled(storageData.highlightEnabled ?? true);
 
+    applyTranslationSettings();
+
     if (highlightEnabled) {
       highlightWords(document.body);
       observer.observe(document.body, { childList: true, subtree: true });
@@ -342,6 +355,12 @@ store.subscribe((changes) => {
       return;
     }
 
+    // Translations turned on or off, or into another language, from popup
+    if (changes.translationEnabled || changes.translationLanguage) {
+      applyTranslationSettings();
+      return;
+    }
+
     // Word list changed for the current language
     const wordsKey = getWordsKey();
     if (changes[wordsKey]) {
@@ -360,6 +379,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         unfamiliar: pageUnfamiliarLemmas.size,
         learning: pageLearningLemmas.size,
         familiar: pageFamiliarLemmas.size,
+        translationError: getTranslationError(),
       });
     } else if (msg.type === 'getUnknownWords') {
       sendResponse({
