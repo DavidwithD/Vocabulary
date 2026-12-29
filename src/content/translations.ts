@@ -19,6 +19,8 @@ const TIGHT_SELECTOR =
   'nav, button, label, pre, code, [role="navigation"], [role="button"], [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"]';
 const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell']);
 const ITEM_CONTAINER_RE = /flex|grid/;
+const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
+const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
 const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
@@ -56,11 +58,29 @@ function hasNestedText(block: HTMLElement): boolean {
   });
 }
 
+/** Whether this is article text with the other items above and below it, not beside it. */
+function isStackedProse(block: HTMLElement): boolean {
+  if (!block.matches(PROSE_SELECTOR)) return false;
+  const { top, bottom } = block.getBoundingClientRect();
+  let hasStackedItem = false;
+  // An item beside this one can be anywhere in the container, not only next to it in the HTML
+  for (const item of block.parentElement?.children ?? []) {
+    const other = item.getBoundingClientRect();
+    if (item === block || other.height === 0) continue;
+    // Positions are fractional, so neighbours may overlap by less than a pixel
+    if (other.bottom <= top + 1 || other.top >= bottom - 1) hasStackedItem = true;
+    else if (!OUT_OF_FLOW_POSITIONS.has(getComputedStyle(item).position)) return false;
+  }
+  return hasStackedItem;
+}
+
 function canShowTranslations(block: HTMLElement): boolean {
   const { display, textOverflow } = getComputedStyle(block);
   if (!TEXT_BLOCK_DISPLAYS.has(display) || textOverflow === 'ellipsis') return false;
   const parent = block.parentElement;
-  if (parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display)) return false;
+  if (parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display) && !isStackedProse(block)) {
+    return false;
+  }
   if (isLineClamped(block)) return false;
   return !needsTallerRows(block) || !hasNestedText(block);
 }

@@ -12,16 +12,25 @@ const translateAll = async (_lang: string, target: string, words: string[]) =>
 function stubComputedStyle(): void {
   const original = window.getComputedStyle.bind(window);
   vi.stubGlobal('getComputedStyle', (el: HTMLElement) => {
-    const { display, textOverflow, lineHeight, fontSize, paddingTop } = original(el);
+    const { display, textOverflow, lineHeight, fontSize, paddingTop, position } = original(el);
     return {
       display: display || 'inline',
       textOverflow,
       lineHeight,
       fontSize,
       paddingTop: paddingTop || '0px',
+      position,
       overflowY: 'visible',
       webkitLineClamp: el.getAttribute('style')?.match(/-webkit-line-clamp:(\d+)/)?.[1] ?? 'none',
     };
+  });
+}
+
+/** happy-dom has no layout, so tests give positions as data-box="top bottom". */
+function stubLayout(): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const [top, bottom] = (this.getAttribute('data-box') ?? '0 0').split(' ').map(Number);
+    return new DOMRect(0, top, 100, bottom - top);
   });
 }
 
@@ -54,6 +63,7 @@ function longText(batches: number): string {
 beforeEach(() => {
   vi.unstubAllGlobals();
   stubComputedStyle();
+  stubLayout();
   request.mockReset().mockImplementation(translateAll);
 });
 
@@ -116,6 +126,22 @@ describe('blocks without room for translations', () => {
     ['text around a button', '<p><i>cat</i><button style="display:inline-block">OK</button></p>'],
     ['a flex item', '<div style="display:flex"><div><i>cat</i></div></div>'],
     ['a grid item', '<div style="display:grid"><p><i>cat</i></p></div>'],
+    [
+      'a paragraph beside another grid item',
+      '<div style="display:grid"><p data-box="0 20"><i>cat</i></p><p data-box="0 20">dog</p></div>',
+    ],
+    [
+      'a paragraph beside an image that comes before its heading',
+      '<div style="display:grid"><img data-box="0 40"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p></div>',
+    ],
+    [
+      'a paragraph beside one in another column',
+      '<div style="display:grid"><p data-box="0 20"><i>cat</i></p><p data-box="20 40">dog</p><p data-box="0 20">cow</p></div>',
+    ],
+    [
+      'stacked grid items that are not paragraphs or headings',
+      '<div style="display:grid"><div data-box="0 20"><i>cat</i></div><div data-box="20 40">dog</div></div>',
+    ],
     ['a clamped block', '<p style="-webkit-line-clamp:2"><i>cat</i></p>'],
     ['a paragraph in a clamped block', '<div style="-webkit-line-clamp:2"><p><i>cat</i></p></div>'],
     ['a menu', '<nav><p><i>cat</i></p></nav>'],
@@ -127,6 +153,18 @@ describe('blocks without room for translations', () => {
   it.each([
     ['text with inline elements', '<p><b><i>cat</i></b> <code>code</code></p>'],
     ['a paragraph inside a flex item', '<div style="display:flex"><div><p><i>cat</i></p></div></div>'],
+    [
+      'a paragraph stacked in a grid',
+      '<div style="display:grid"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p></div>',
+    ],
+    [
+      'a heading stacked in a flex column after a hidden item',
+      '<div style="display:flex"><p data-box="0 20.4">dog</p><p>hidden</p><h2 data-box="20 40"><i>cat</i></h2></div>',
+    ],
+    [
+      'a stacked paragraph under an overlay',
+      '<div style="display:grid"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p><div style="position:absolute" data-box="0 40"></div></div>',
+    ],
     ['text next to an empty block', '<p><i>cat</i><span style="display:block"></span></p>'],
     [
       'text next to a nested block when rows are already tall',
