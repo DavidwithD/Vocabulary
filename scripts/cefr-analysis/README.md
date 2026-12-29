@@ -80,4 +80,4 @@ Merges new words from the analysis into the master CEFR word list, skipping dupl
 | `api_response.json` | Raw API response from VocabKitchen |
 | `cefr_analysis.json` | Clean `{ "A1": [...], "A2": [...], ..., "Off-List": [...] }` mapping |
 | `offlist_results.json` | Per-word lookup results from cefrlookup.com with source details |
-| `cefr_words_en.json` | Master CEFR word list for the extension |
+| `cefr_words_en.json` | Master CEFR word list for these scripts (the extension loads `data/cefr-words.js` in the project root) |

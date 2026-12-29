@@ -59,7 +59,7 @@ This is pedagogically correct: a word that appears significantly in A2 materials
 
 - Combined English dataset: ~10,637 unique single-word lemmas when first built (7,891 since the list was re-levelled)
 - Words containing underscores (multi-word entries like `ice_cream`) are filtered out — the extension highlights individual words only
-- C2 holds the rare EFLLex words that never reach the threshold, plus Octanove's C2 words (1,568 in total since the list was re-levelled)
+- When first built, C2 held the rare EFLLex words that never reach the threshold, plus Octanove's C2 words. Re-levelling moved many of them, so the threshold rule no longer describes the English list (C2 now has 1,568 words)
 - Source TSV/CSV files are gitignored (build inputs only); the generated `data/cefr-words.js` is committed
 - Rebuild requires downloading source files to `sources/` and running `node scripts/build-cefr-words.js` (`-fr.js` for French, `-es.js` for Spanish); the English list has been re-levelled since, see [F-11](../features/F-11-cefr-vocabulary-levels.md#rebuilding-the-data-file) first
 - The CC BY-NC-SA 4.0 license on EFLLex prohibits commercial use — acceptable for this open-source extension

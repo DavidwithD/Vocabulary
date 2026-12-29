@@ -9,7 +9,7 @@ The highlighter picks up tokens that are not meaningful English words:
 
 ## Solution
 
-Add a `shouldSkipWord(word)` guard in `src/content/highlighter.ts` that rejects a token before it reaches lemmatization or classification:
+Add a `shouldSkipWord(word)` guard in `src/content/highlighter.ts` that rejects a token before it is wrapped or counted:
 
 1. **Length check** — skip any token with `word.length <= 1`, except in Korean, where one syllable is often a whole word (집, 물).
 2. **Script check** (per language):
@@ -20,11 +20,11 @@ Add a `shouldSkipWord(word)` guard in `src/content/highlighter.ts` that rejects 
 
 This filters out IPA symbols, CJK, Cyrillic, archaic letters, and other non-applicable scripts in all language modes.
 
-The guard applies in both `processTextNode` and `wrapWordInTextNodes`. Skipped tokens are rendered as plain text nodes — they are never wrapped in highlight spans and never counted in page stats.
+The guard applies to every word `processTextNode` handles. Skipped tokens are rendered as plain text nodes — they are never wrapped in highlight spans and never counted in page stats.
 
 ## Details
 
-- The filter runs _after_ `isWordToken()` and the existing number/ordinal check, _before_ `lemmatize()` — so it avoids unnecessary NLP calls on tokens that will be discarded.
+- The filter runs _after_ lemmatization, since `lemmatizeSentence` processes a whole text node at once. The number/ordinal check is part of `shouldSkipWord`.
 - No changes to storage, popup, or word sets.
 - No new user-facing settings — the filtering is automatic.
 
