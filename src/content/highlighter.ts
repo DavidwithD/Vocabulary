@@ -98,6 +98,11 @@ function findBlockAncestor(node: Node): Element | null {
   return null;
 }
 
+// Matched with closest() rather than isContentEditable, which is false for
+// locked chips (e.g. @mentions) that are still part of the edited content
+const EDITABLE_SELECTOR =
+  'textarea, [contenteditable]:not([contenteditable="false" i])';
+
 /**
  * Collect text nodes from `root` that need highlighting.
  */
@@ -115,6 +120,9 @@ function collectTextNodes(root: Element | Document): Text[] {
       }
       const tag = parent?.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
+        return NodeFilter.FILTER_REJECT;
+      }
+      if (parent?.closest(EDITABLE_SELECTOR)) {
         return NodeFilter.FILTER_REJECT;
       }
       return NodeFilter.FILTER_ACCEPT;
