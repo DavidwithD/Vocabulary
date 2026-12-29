@@ -1,8 +1,8 @@
-const fetchCefr = require('./fetch_cefr');
-const parseResponse = require('./parse_response');
-const lookupOfflist = require('./lookup_offlist');
-const mergeOfflist = require('./merge_offlist');
-const updateCefrWords = require('./update_cefr_words');
+import fetchCefr from './fetch_cefr.js';
+import parseResponse from './parse_response.js';
+import lookupOfflist from './lookup_offlist.js';
+import mergeOfflist from './merge_offlist.js';
+import updateCefrWords from './update_cefr_words.js';
 
 async function runAll() {
   console.log('=== Step 1/5: Fetch CEFR data from API ===');

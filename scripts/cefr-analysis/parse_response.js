@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 function main() {
   const data = JSON.parse(
@@ -32,6 +32,6 @@ function main() {
   console.log('Formatted raw CEFR data → cefr_analysis.json');
 }
 
-module.exports = main;
+export default main;
 
-if (require.main === module) main();
+if (process.argv[1] === import.meta.filename) main();

@@ -61,5 +61,5 @@ This is pedagogically correct: a word that appears significantly in A2 materials
 - Words containing underscores (multi-word entries like `ice_cream`) are filtered out — the extension highlights individual words only
 - C2 coverage is limited (~766 words from Octanove), which is appropriate since C2 represents mastery-level vocabulary
 - Source TSV/CSV files are gitignored (build inputs only); the generated `data/cefr-words.js` is committed
-- Rebuild requires downloading source files to `sources/` and running `npm run build:cefr`
+- Rebuild requires downloading source files to `sources/` and running `node scripts/build-cefr-words.js` (`-fr.js` for French, `-es.js` for Spanish); the English list has been re-levelled since, see [F-11](../features/F-11-cefr-vocabulary-levels.md#rebuilding-the-data-file) first
 - The CC BY-NC-SA 4.0 license on EFLLex prohibits commercial use — acceptable for this open-source extension

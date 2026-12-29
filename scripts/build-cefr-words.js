@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const EFLLEX_PATH = path.join(ROOT, 'sources', 'EFLLex.tsv');
 const OCTANOVE_PATH = path.join(ROOT, 'sources', 'octanove-vocabulary-profile-c1c2-1.0.csv');
 const OUTPUT_PATH = path.join(ROOT, 'data', 'cefr-words.js');

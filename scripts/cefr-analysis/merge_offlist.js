@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 const ANALYSIS_FILE = 'scripts/cefr-analysis/data/cefr_analysis.json';
 const RESULTS_FILE = 'scripts/cefr-analysis/data/offlist_results.json';
@@ -44,6 +44,6 @@ function main() {
   }
 }
 
-module.exports = main;
+export default main;
 
-if (require.main === module) main();
+if (process.argv[1] === import.meta.filename) main();
