@@ -4,10 +4,6 @@ dist/
 # Dependencies
 node_modules/
 
-# npm
-package.json
-package-lock.json
-
 # Source data files (downloaded for build)
 common-words-raw.txt
 common-words-3000.json
