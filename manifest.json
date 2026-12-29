@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vocabulary Builder",
   "version": "1.2.0",
-  "description": "A Chrome extension to help you build your vocabulary in English, French, and Spanish.",
+  "description": "A Chrome extension to help you build your vocabulary in English, French, Spanish, and Korean.",
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
@@ -28,6 +28,7 @@
         "data/cefr-words.js",
         "data/cefr-words-fr.js",
         "data/cefr-words-es.js",
+        "data/cefr-words-ko.js",
         "dist/content.bundle.js"
       ],
       "css": ["content/translations.css"],

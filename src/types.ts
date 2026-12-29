@@ -6,7 +6,7 @@
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 /** Supported languages */
-export type Language = 'en' | 'fr' | 'es';
+export type Language = 'en' | 'fr' | 'es' | 'ko';
 
 /** Word learning status */
 export type WordStatus = 'familiar' | 'learning';
@@ -57,6 +57,7 @@ export interface StorageData {
   words_en?: WordEntry[];
   words_fr?: WordEntry[];
   words_es?: WordEntry[];
+  words_ko?: WordEntry[];
   language?: Language;
   cefrLevel?: CefrLevel;
   highlightEnabled?: boolean;
@@ -150,7 +151,7 @@ export interface StorageDataWithCache extends StorageData {
   lemmaCache_en?: LemmaCacheData;
 }
 
-/** Result of sentence-level lemmatization (French/Spanish word-by-word) */
+/** Result of sentence-level lemmatization (French/Spanish/Korean word-by-word) */
 export interface LemmatizedTerm {
   /** Original text */
   text: string;

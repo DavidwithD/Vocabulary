@@ -20,6 +20,7 @@
 | F-14 | [Unknown Word List](F-14-unknown-word-list.md) | `done` | Temporary per-page unknown word list in popup with add-to-learning action |
 | F-15 | [Word History & Backup](F-15-history-and-backup.md) | `done` | Record status changes in IndexedDB; export, import and weekly backup file |
 | F-16 | [Word Translations](F-16-word-translations.md) | `done` | Show a translation above unknown and learning words |
+| F-17 | [Korean Language Support](F-17-korean-language.md) | `done` | Language selector with Korean word list and lemmatizer |
 
 <!-- Add new features here -->
 

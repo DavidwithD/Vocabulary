@@ -1,6 +1,6 @@
 # Vocabulary Builder
 
-A Chrome extension that helps users build vocabulary in **English**, **French**, and **Spanish** by maintaining a personal word list per language and highlighting unfamiliar words (in all their forms) on any web page.
+A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, and **Korean** by maintaining a personal word list per language and highlighting unfamiliar words (in all their forms) on any web page.
 
 ## Docs
 
@@ -17,5 +17,5 @@ A Chrome extension that helps users build vocabulary in **English**, **French**,
 2. Go to `chrome://extensions`
 3. Enable "Developer mode"
 4. Click "Load unpacked" and select this project folder
-5. Click the extension icon — select your language (English, Français, or Español) and CEFR level
+5. Click the extension icon — select your language (English, Français, Español, or 한국어) and CEFR level
 6. Browse any web page — unfamiliar words are highlighted in lavender, learning words in amber

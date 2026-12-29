@@ -25,6 +25,9 @@ declare global {
   /** CEFR word data for Spanish (loaded from data/cefr-words-es.js) */
   const CEFR_WORDS_ES: CefrWordData;
 
+  /** CEFR word data for Korean (loaded from data/cefr-words-ko.js) */
+  const CEFR_WORDS_KO: CefrWordData;
+
   /** Chrome's built-in translator, missing before Chrome 138 */
   type TranslatorAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
 

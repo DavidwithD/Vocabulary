@@ -31,13 +31,15 @@ function isWordToken(token: string): boolean {
 // Skip numbers, ordinals, single-letter words, and non-applicable scripts per language
 function shouldSkipWord(word: string): boolean {
   if (/^[\d.,]+$|^\d+(st|nd|rd|th|er|ère|ème|[ºª])$/i.test(word)) return true;
-  if (word.length <= 1) return true;
+  // A single Korean syllable is often a whole word (집, 물)
+  if (word.length <= 1 && currentLanguage !== 'ko') return true;
   if (currentLanguage === 'en' && !/^[a-zA-Z]+$/.test(word)) return true;
   if (
     (currentLanguage === 'fr' || currentLanguage === 'es') &&
     !/^[a-zA-ZÀ-ÖØ-öø-ÿ]+$/.test(word)
   )
     return true;
+  if (currentLanguage === 'ko' && !/^[가-힣]+$/.test(word)) return true;
   return false;
 }
 

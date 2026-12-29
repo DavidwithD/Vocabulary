@@ -1,11 +1,12 @@
 // ============================================================
-// Lemmatization — dispatches to English (compromise.js) or French/Spanish (rule-based)
+// Lemmatization — dispatches to English (compromise.js) or French/Spanish/Korean (rule-based)
 // ============================================================
 
 import type { CoarsePOS, LemmatizedTerm, LemmaMatrixTerm } from '../types';
 import { currentLanguage } from './state';
 import { lemmatizeFr } from './lemmatizer-fr';
 import { lemmatizeEs } from './lemmatizer-es';
+import { createKoLemmatizer } from './lemmatizer-ko';
 import nlp from 'compromise';
 
 /**
@@ -103,23 +104,33 @@ export function lemmatizeEn(text: string): LemmaMatrixTerm[] {
   return result
 }
 
+let lemmatizeKo: ((word: string) => string) | undefined;
+
+/** Get the lemmatizer for French, Spanish or Korean. */
+function getWordLemmatizer(): (word: string) => string {
+  if (currentLanguage === 'fr') return lemmatizeFr;
+  if (currentLanguage === 'es') return lemmatizeEs;
+  // Built on first use, so pages in other languages don't pay for it
+  return (lemmatizeKo ??= createKoLemmatizer(Object.values(CEFR_WORDS_KO).flat()));
+}
+
 /**
  * Lemmatize a sentence dispatching to the correct language handler.
  * For English, uses lemmaMatrix (better accuracy with pre/post preservation).
- * For French/Spanish, falls back to word-by-word processing (no POS context).
+ * For French/Spanish/Korean, falls back to word-by-word processing (no POS context).
  * 
  * Note: Return type varies by language:
  * - English: { text, lemma, pre, post }[]
- * - French/Spanish: { text, lemma, pos, isWord }[]
+ * - French/Spanish/Korean: { text, lemma, pos, isWord }[]
  */
 export function lemmatizeSentence(text: string): LemmatizedTerm[] | LemmaMatrixTerm[] {
   if (currentLanguage === 'en') {
     return lemmatizeEn(text);
   }
 
-  // Fallback for French/Spanish: word-by-word with their rule-based lemmatizers
+  // Fallback for French/Spanish/Korean: word-by-word with their rule-based lemmatizers
   const tokens = text.match(/\p{L}+|[^\p{L}]+/gu) || [];
-  const lemmatizer = currentLanguage === 'fr' ? lemmatizeFr : lemmatizeEs;
+  const lemmatizer = getWordLemmatizer();
 
   return tokens.map((t) => {
     const isWord = /\p{L}/u.test(t);

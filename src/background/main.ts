@@ -37,12 +37,13 @@ async function changeWord({ lang, word, to, source }: ChangeWordRequest): Promis
 }
 
 async function readBackup(): Promise<Backup> {
-  const { words_en, words_fr, words_es } = await store.getMany([
+  const { words_en, words_fr, words_es, words_ko } = await store.getMany([
     'words_en',
     'words_fr',
     'words_es',
+    'words_ko',
   ]);
-  const words = { en: words_en, fr: words_fr, es: words_es };
+  const words = { en: words_en, fr: words_fr, es: words_es, ko: words_ko };
   return createBackup(words, await getEvents(), new Date());
 }
 
