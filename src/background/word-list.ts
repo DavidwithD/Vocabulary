@@ -2,7 +2,7 @@
 // Word list changes (pure logic)
 // ============================================================
 
-import type { TrackedStatus, WordEntry } from '../types';
+import type { Language, TrackedStatus, WordEntry, WordEvent } from '../types';
 
 export function getStatus(words: WordEntry[], word: string): TrackedStatus {
   const entry = words.find((e) => e.word.toLowerCase() === word);
@@ -36,4 +36,18 @@ export function mergeWords(
     ...current,
     ...imported.filter((e) => !known.has(e.word.toLowerCase())),
   ];
+}
+
+/** Find entries whose latest event (`history` is oldest first) doesn't lead to their status. */
+export function missingFromHistory(
+  entries: WordEntry[],
+  history: WordEvent[],
+  lang: Language
+): WordEntry[] {
+  const latest = new Map(
+    history.filter((e) => e.lang === lang).map((e) => [e.word, e.to])
+  );
+  return entries.filter(
+    (e) => latest.get(e.word.toLowerCase()) !== (e.status || 'familiar')
+  );
 }

@@ -20,8 +20,8 @@ export interface WordEntry {
 /** Where a word stands, including words that are in no list */
 export type TrackedStatus = WordStatus | 'unknown';
 
-/** Which UI a word change came from */
-export type ChangeSource = 'page' | 'popup';
+/** Where a word change came from */
+export type ChangeSource = 'page' | 'popup' | 'import';
 
 /** One status change, as stored in the history database */
 export interface WordEvent {

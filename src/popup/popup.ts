@@ -46,6 +46,7 @@ const familiarCount = document.getElementById(
   'familiarCount'
 ) as HTMLSpanElement;
 const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
+const wordError = document.getElementById('wordError') as HTMLDivElement;
 const emptyState = document.getElementById('emptyState') as HTMLDivElement;
 const tabs = document.querySelectorAll('.tab');
 const cefrLevelSelect = document.getElementById(
@@ -140,7 +141,7 @@ unknownList.addEventListener('click', (e: MouseEvent) => {
 
   store.getWords(currentLang).then(async (words) => {
     if (!words.some((e) => e.word.toLowerCase() === word)) {
-      await changeWord(currentLang, word, 'learning', 'popup');
+      if (!(await saveChange(word, 'learning'))) return;
     }
     // Optimistic removal from unknown list
     unknownWords = unknownWords.filter((w) => w !== word);
@@ -240,10 +241,21 @@ function escapeHtml(text: string): string {
   return div.innerHTML;
 }
 
-// Move a word to another list, or out of both with 'unknown'
-async function moveWord(word: string, to: TrackedStatus): Promise<void> {
-  await changeWord(currentLang, word, to, 'popup');
-  loadWords();
+/**
+ * Move a word to another list, or out of both with 'unknown', and show the stored result.
+ * Reloads after a failure too: the word may be saved even if its history event isn't.
+ */
+async function saveChange(word: string, to: TrackedStatus): Promise<boolean> {
+  wordError.textContent = '';
+  try {
+    await changeWord(currentLang, word, to, 'popup');
+    return true;
+  } catch (error) {
+    wordError.textContent = `Problem saving "${word}": ${(error as Error).message}`;
+    return false;
+  } finally {
+    loadWords();
+  }
 }
 
 learningList.addEventListener('click', (e: MouseEvent) => {
@@ -252,9 +264,9 @@ learningList.addEventListener('click', (e: MouseEvent) => {
   const word = btn.dataset.word?.toLowerCase();
   if (!word) return;
   if (btn.classList.contains('promote-btn')) {
-    moveWord(word, 'familiar');
+    saveChange(word, 'familiar');
   } else if (btn.classList.contains('delete-btn')) {
-    moveWord(word, 'unknown');
+    saveChange(word, 'unknown');
   }
 });
 
@@ -264,9 +276,9 @@ familiarList.addEventListener('click', (e: MouseEvent) => {
   const word = btn.dataset.word?.toLowerCase();
   if (!word) return;
   if (btn.classList.contains('demote-btn')) {
-    moveWord(word, 'learning');
+    saveChange(word, 'learning');
   } else if (btn.classList.contains('delete-btn')) {
-    moveWord(word, 'unknown');
+    saveChange(word, 'unknown');
   }
 });
 

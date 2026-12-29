@@ -20,6 +20,19 @@ function waitForDownload(id: number): Promise<void> {
   });
 }
 
+/**
+ * Call `onSaved` whenever a download started by this extension reaches the disk.
+ * Register at worker startup: Chrome may stop the worker while a save dialog is open,
+ * which loses the promise from downloadJson, but restarts it for this event.
+ */
+export function onDownloadSaved(onSaved: () => void): void {
+  chrome.downloads.onChanged.addListener(async ({ id, state }) => {
+    if (state?.current !== 'complete') return;
+    const [item] = await chrome.downloads.search({ id });
+    if (item?.byExtensionId === chrome.runtime.id) onSaved();
+  });
+}
+
 /** Save JSON under the downloads folder. Chrome renames it if the name is taken. */
 export async function downloadJson(data: unknown, filename: string): Promise<void> {
   // Service workers have no URL.createObjectURL

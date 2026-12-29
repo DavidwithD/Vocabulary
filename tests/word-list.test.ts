@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { getStatus, mergeWords, withStatus } from '../src/background/word-list';
-import type { WordEntry } from '../src/types';
+import { getStatus, mergeWords, missingFromHistory, withStatus } from '../src/background/word-list';
+import type { TrackedStatus, WordEntry, WordEvent } from '../src/types';
 
 const words: WordEntry[] = [
   { word: 'Run', status: 'learning' },
@@ -38,4 +38,22 @@ describe('mergeWords', () => {
         { word: 'walk', status: 'learning' },
       ])
     ).toEqual([...words, { word: 'walk', status: 'learning' }]));
+});
+
+describe('missingFromHistory', () => {
+  const event = (to: TrackedStatus, time: number): WordEvent => ({
+    id: String(time), time, lang: 'en', word: 'run', from: 'unknown', to, source: 'page',
+  });
+  const run: WordEntry = { word: 'Run', status: 'learning' };
+
+  it('skips a word whose latest event matches', () =>
+    expect(missingFromHistory([run], [event('learning', 1)], 'en')).toEqual([]));
+  it('finds a word that was deleted after the backup', () =>
+    expect(
+      missingFromHistory([run], [event('learning', 1), event('unknown', 2)], 'en')
+    ).toEqual([run]));
+  it('finds a word with no events in its language', () =>
+    expect(missingFromHistory([run], [event('learning', 1)], 'fr')).toEqual([run]));
+  it('treats a missing status as familiar', () =>
+    expect(missingFromHistory([{ word: 'run' }], [event('familiar', 1)], 'en')).toEqual([]));
 });

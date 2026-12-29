@@ -12,9 +12,9 @@ import type {
 import * as store from '../storage/store';
 import { getEvents, putEvents } from '../storage/history';
 import { createBackup, isBackupDue, isEmpty, LANGUAGES, parseBackup } from './backup';
-import { downloadJson } from './download';
+import { downloadJson, onDownloadSaved } from './download';
 import { createQueue } from './queue';
-import { getStatus, mergeWords, withStatus } from './word-list';
+import { getStatus, mergeWords, missingFromHistory, withStatus } from './word-list';
 
 const BACKUP_ALARM = 'backup-check';
 const BACKUP_CHECK_MINUTES = 24 * 60;
@@ -44,22 +44,41 @@ async function readBackup(): Promise<Backup> {
   return createBackup(words, await getEvents(), new Date());
 }
 
+function recordBackupTime(): Promise<void> {
+  return store.set('lastBackupAt', Date.now());
+}
+
 async function saveBackup(backup: Backup): Promise<void> {
   const date = backup.exportedAt.slice(0, 10);
   await downloadJson(backup, `vocabulary-backups/vocabulary-${date}.json`);
-  await store.set('lastBackupAt', Date.now());
+  // onDownloadSaved records it too, but callers need it stored before they continue
+  await recordBackupTime();
 }
 
 async function importBackup(text: string): Promise<ImportSummary> {
   const backup = parseBackup(text);
   await putEvents(backup.events);
+  const history = await getEvents();
 
   let wordsAdded = 0;
   for (const lang of LANGUAGES) {
     const current = await store.getWords(lang);
     const merged = mergeWords(current, backup.words[lang]);
+    const added = merged.slice(current.length);
+    // History first: if saving the words fails, importing again completes both
+    await putEvents(
+      missingFromHistory(added, history, lang).map((entry) => ({
+        id: crypto.randomUUID(),
+        time: Date.now(),
+        lang,
+        word: entry.word.toLowerCase(),
+        from: 'unknown',
+        to: entry.status || 'familiar',
+        source: 'import',
+      }))
+    );
     await store.setWords(lang, merged);
-    wordsAdded += merged.length - current.length;
+    wordsAdded += added.length;
   }
   return { wordsAdded, eventsInFile: backup.events.length };
 }
@@ -93,6 +112,8 @@ chrome.runtime.onMessage.addListener((request: WorkerRequest, _sender, sendRespo
   );
   return true; // keep the channel open for the async reply
 });
+
+onDownloadSaved(recordBackupTime);
 
 // The alarm covers long-running browsers; startup covers weeks when Chrome was closed
 chrome.alarms.onAlarm.addListener((alarm) => {

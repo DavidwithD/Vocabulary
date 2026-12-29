@@ -20,7 +20,7 @@ Each change adds one row to the `events` store of the `vocabulary-builder` datab
 ```
 
 - `from` / `to`: `unknown` (in no list), `learning` or `familiar`. Deleting a word is a change to `unknown`.
-- `source`: `page` or `popup`.
+- `source`: `page`, `popup` or `import`.
 - Page addresses and sentences are not recorded.
 - History starts when this feature is installed; words saved earlier have no events until they change.
 
@@ -36,7 +36,7 @@ If Chrome's "Ask where to save each file before downloading" setting is on, Chro
 
 ### Import
 
-Import merges and never deletes: missing words are added, words already in a list keep their current status, and events are matched by `id`, so importing a file twice is harmless.
+Import merges and never deletes: missing words are added, words already in a list keep their current status, and events are matched by `id`, so importing a file twice is harmless. An added word gets an `import` event unless its latest event already leads to its status.
 
 ## Dependencies
 
