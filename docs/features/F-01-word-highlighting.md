@@ -27,6 +27,7 @@ This is the reverse of generating all forms (which doesn't scale). See [ADR-001]
 - Set lookup is O(1) per word — scales to 10k–50k words
 - compromise.js lemmatization is fast at runtime
 - Only process text nodes, skip `<script>`, `<style>`, `<noscript>`
+- Skip editable text (`<textarea>`, `contenteditable`) so highlight markup never ends up in what the user is writing
 
 ## Dependencies
 
