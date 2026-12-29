@@ -37,7 +37,7 @@ Word objects gain a `status` field: `"learning"` or `"familiar"`. Words without 
 | Double-click | Familiar word (normal text) | Demote to learning (amber) |
 | Double-click | Common word (normal text) | Add to learning (amber) |
 
-Inside a link, a plain click on a highlighted word changes its state without following the link. Cmd/Ctrl/Shift/Alt-click is left to the link and does not change the word.
+Clicking a highlighted word inside a link follows the link and does not change the word. Use the popup's lists to change those words instead.
 
 ### Popup UI
 

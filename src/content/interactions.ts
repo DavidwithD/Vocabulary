@@ -161,21 +161,13 @@ function addCommonWordAsLearning(): void {
  * Handle single clicks:
  * - Unknown word → add to learning
  * - Learning word → promote to familiar
- * Inside a link, a plain click acts on the word; a modified click
- * (e.g. Cmd/Ctrl to open a new tab) is left to the link.
+ * Clicks inside a link are left to the link and never change a word.
  */
 document.addEventListener('click', (e: MouseEvent) => {
   if (!highlightEnabled) return;
   const target = e.target as HTMLElement;
 
-  const isActiveWord =
-    target.classList.contains(UNKNOWN_CLASS) ||
-    target.classList.contains(LEARNING_CLASS);
-  if (isActiveWord && target.closest('a[href]')) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    e.stopPropagation();
-  }
+  if (target.closest('a[href]')) return;
 
   if (target.classList.contains(UNKNOWN_CLASS)) {
     const lemma = target.dataset.lemma;
@@ -184,7 +176,7 @@ document.addEventListener('click', (e: MouseEvent) => {
     const lemma = target.dataset.lemma;
     if (lemma) promoteToFamiliar(lemma);
   }
-}, { capture: true }); // run before page handlers, so SPA routers don't navigate
+});
 
 /**
  * Handle double clicks:
