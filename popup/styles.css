@@ -12,6 +12,10 @@ body {
 }
 
 .container {
+  display: flex;
+  flex-direction: column;
+  /* Chrome's limit for popups; the word list shrinks to fit, so only it scrolls */
+  max-height: 600px;
   padding: 16px;
 }
 
@@ -74,7 +78,6 @@ button:hover {
 
 ul {
   list-style: none;
-  max-height: 300px;
   overflow-y: auto;
 }
 

@@ -22,7 +22,7 @@ The Unknown tab is placed first (leftmost) and is the default view when the popu
 - Word count shows "X words on this page" (vs "X words total" on learning/familiar tabs)
 - Each word has a "+" button to add it to learning
 - Toolbar shows a refresh button (↻) to re-fetch from the content script; copy and download buttons are also available when the list is non-empty
-- List max-height is 500px (vs 300px for the persistent lists)
+- The word list fills what is left of the popup's 600px (Chrome's limit), so only the list scrolls
 
 ### Data Flow
 
