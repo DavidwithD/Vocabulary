@@ -21,6 +21,7 @@ The popup has a "Translate words" switch (off by default) and a "Translate into"
 - Blocks that would cut off translations above their first row get a little top padding.
 - Long translations are cut off so they don't cover the next word's.
 - Navigation, buttons, labels, code, flex and grid items, and truncated text get no translations, because taller rows would break them. Text next to nested blocks, such as a list item with a sublist, gets none either, because the nested blocks would inherit the taller rows.
+- Paragraphs and headings stacked above each other in a flex or grid container do get translations, because some sites lay out whole articles that way.
 - If some words can't be translated, the popup shows why.
 - Nothing is shown when the translation equals the word, as for most names.
 

@@ -19,6 +19,7 @@ const TIGHT_SELECTOR =
   'nav, button, label, pre, code, [role="navigation"], [role="button"], [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"]';
 const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell']);
 const ITEM_CONTAINER_RE = /flex|grid/;
+const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
 const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
@@ -56,11 +57,41 @@ function hasNestedText(block: HTMLElement): boolean {
   });
 }
 
+/** Find the closest sibling that takes up space, in the direction of `step`. */
+function findVisibleSibling(
+  block: HTMLElement,
+  step: 'previousElementSibling' | 'nextElementSibling'
+): Element | null {
+  let sibling = block[step];
+  while (sibling && sibling.getBoundingClientRect().height === 0) sibling = sibling[step];
+  return sibling;
+}
+
+/** Whether this is article text with its siblings above and below it, not beside it. */
+function isStackedProse(block: HTMLElement): boolean {
+  if (!block.matches(PROSE_SELECTOR)) return false;
+  const siblings = [
+    findVisibleSibling(block, 'previousElementSibling'),
+    findVisibleSibling(block, 'nextElementSibling'),
+  ].filter((sibling) => sibling !== null);
+  const { top, bottom } = block.getBoundingClientRect();
+  return (
+    siblings.length > 0 &&
+    siblings.every((sibling) => {
+      const other = sibling.getBoundingClientRect();
+      // Positions are fractional, so neighbours may overlap by less than a pixel
+      return other.bottom <= top + 1 || other.top >= bottom - 1;
+    })
+  );
+}
+
 function canShowTranslations(block: HTMLElement): boolean {
   const { display, textOverflow } = getComputedStyle(block);
   if (!TEXT_BLOCK_DISPLAYS.has(display) || textOverflow === 'ellipsis') return false;
   const parent = block.parentElement;
-  if (parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display)) return false;
+  if (parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display) && !isStackedProse(block)) {
+    return false;
+  }
   if (isLineClamped(block)) return false;
   return !needsTallerRows(block) || !hasNestedText(block);
 }
