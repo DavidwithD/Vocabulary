@@ -20,7 +20,7 @@ CEFR (Common European Framework of Reference for Languages) is the international
 
 ### Data Sources
 
-Two open datasets are merged into a single generated file per language:
+Each language has one generated file. English merges two datasets; the others use one:
 
 **English (`data/cefr-words.js`):**
 
@@ -35,9 +35,12 @@ Two open datasets are merged into a single generated file per language:
 
 - [ELELex](https://cental.uclouvain.be/cefrlex/elelex/) (UCLouvain, CC BY-NC-SA 4.0) — 14,290 lexical entries, A1–C1
 
-Combined English dataset: **10,637 unique words** across all levels.
-Combined French dataset: **13,048 unique words** across all levels.
-Combined Spanish dataset: **12,300 unique words** across all levels.
+**Korean (`data/cefr-words-ko.js`):** see [F-17](F-17-korean-language.md)
+
+English: **7,891 unique words** across all levels (10,637 before it was re-levelled).
+French: **13,048 unique words** across all levels.
+Spanish: **12,300 unique words** across all levels.
+Korean: **5,541 unique words** across all levels.
 
 ### Level Assignment (EFLLex)
 
@@ -52,19 +55,19 @@ Words from the Octanove supplement that are not already covered by EFLLex are ad
 ### Data File Format
 
 ```js
-// data/cefr-words.js (auto-generated — do not edit manually)
+// data/cefr-words.js (generated, then re-levelled; see below)
 const CEFR_WORDS = {
-  A1: ['afternoon', 'angry', 'beautiful', ...],  // 1,160 words
-  A2: ['accident', 'afraid', 'angry', ...],       // 539 words
-  B1: ['abandon', 'absence', 'absorb', ...],      // 962 words
-  B2: ['abolish', 'abrupt', 'absorbing', ...],    // 723 words
-  C1: ['abysmal', 'acrimonious', ...],            // 1,252 words
-  C2: ['ablution', 'abscond', ...],               // 6,001 words
+  A1: ['about', 'above', 'address', ...],         // 729 words
+  A2: ['able', 'accident', 'across', ...],        // 956 words
+  B1: ['ability', 'abroad', 'absent', ...],       // 1,455 words
+  B2: ['abandon', 'abolish', 'absence', ...],     // 1,822 words
+  C1: ['aboard', 'accelerate', 'acceptance', ...], // 1,361 words
+  C2: ['abduct', 'abhor', 'aboriginal', ...],     // 1,568 words
 };
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 ```
 
-`CEFR_LEVELS` is shared across all language files. Each language defines its own object: `CEFR_WORDS` (English), `CEFR_WORDS_FR` (French), `CEFR_WORDS_ES` (Spanish).
+`CEFR_LEVELS` is shared across all language files. Each language defines its own object: `CEFR_WORDS` (English), `CEFR_WORDS_FR` (French), `CEFR_WORDS_ES` (Spanish), `CEFR_WORDS_KO` (Korean).
 
 ### Rebuilding the Data File
 
@@ -72,6 +75,7 @@ const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 node scripts/build-cefr-words.js     # English
 node scripts/build-cefr-words-fr.js  # French
 node scripts/build-cefr-words-es.js  # Spanish
+node scripts/build-cefr-words-ko.js  # Korean
 ```
 
 **Do not commit a rebuilt `data/cefr-words.js` without reviewing it.** The committed English list was re-levelled after it was generated (March 2026), so the script no longer reproduces it and overwrites those levels. The French and Spanish lists rebuild unchanged.
@@ -82,8 +86,9 @@ Requires the source files in `sources/`:
 - `sources/octanove-vocabulary-profile-c1c2-1.0.csv` (English C2 supplement)
 - `sources/FLELex.csv` (French)
 - `sources/ELELex.tsv` (Spanish)
+- `sources/한국어 학습용 어휘 목록.txt` (Korean)
 
-These are gitignored (download-only build inputs).
+These are gitignored: the extension only uses `data/`. The EFLLex, FLELex and ELELex files the lists were built from are in git history, for example `git show 1245fd9:sources/FLELex.csv`. The Octanove and Korean files were never committed.
 
 ### Storage
 

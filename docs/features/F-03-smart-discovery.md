@@ -1,5 +1,11 @@
 # F-03: Smart Word Discovery
 
+> Parts of this spec have been replaced:
+>
+> - The "top 3000" filter is now the CEFR level selector ([F-11](F-11-cefr-vocabulary-levels.md)).
+> - Definitions and adding words in the popup were removed ([F-05](F-05-remove-definition.md)). The popup now also has an Unknown tab ([F-14](F-14-unknown-word-list.md)).
+> - Words are stored per language ([F-10](F-10-french-language.md)) and saved by the service worker ([F-15](F-15-history-and-backup.md)).
+
 ## Problem
 
 Users need a way to discover and add new vocabulary words while reading, but:
@@ -69,7 +75,7 @@ Word objects include a `status` field:
 **Backward compatibility:** Words without a `status` field default to `"familiar"`.
 
 **In-memory lookup:** Two Sets for O(1) performance:
-- `baseWordSet` — familiar words
+- `familiarWordSet` — familiar words
 - `learningWordSet` — learning words
 
 ## Design Decisions
@@ -157,18 +163,17 @@ Words added via the popup default to `status: "learning"`.
 **Solution:** Immediate visual feedback with optimistic UI updates
 
 1. **Instant UI Update**: When user clicks a word, immediately update all instances on the page by swapping CSS classes and inline styles
-2. **In-Memory State**: Update `baseWordSet` / `learningWordSet` immediately (synchronous)
+2. **In-Memory State**: Update `familiarWordSet` / `learningWordSet` immediately (synchronous)
 3. **Background Storage**: Chrome storage update happens asynchronously
-4. **Skip Redundant Refresh**: Storage change listener detects local updates (within 500ms) and skips expensive full-page re-highlighting
+4. **Skip Redundant Refresh**: Storage change listener compares the stored list with the page and re-highlights only if they differ
 
-**Common word addition:** Uses a targeted DOM walk to find and wrap only that word's text nodes, avoiding a full-page refresh.
+**Common word addition:** Wraps only that word's text nodes, found through `pageCommonLemmas`, avoiding a full-page refresh.
 
 **Result:** All click interactions feel instant (< 50ms)
 
 ### Storage Change Handling
 - Updates from popup: Full page re-highlight (chunked, non-blocking)
-- Updates from same page clicks: Skipped (already updated UI)
-- Time-based detection: 500ms window to detect local updates
+- Updates from same page clicks: Skipped, because the page already matches the stored list
 
 ## Edge Cases
 
@@ -202,7 +207,7 @@ Words added via the popup default to `status: "learning"`.
 
 ## Future Enhancements
 
-- [ ] Configurable common words threshold (F-04)
-- [ ] Export/import word lists
+- [x] Configurable common words threshold (F-06, then F-11)
+- [x] Export/import word lists (F-09, F-15)
 - [ ] Spaced repetition quiz mode
 - [ ] Bulk promote/demote in popup UI

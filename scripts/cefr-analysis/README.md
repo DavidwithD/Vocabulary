@@ -20,9 +20,9 @@ Each script can also be run individually from the **project root**.
 node scripts/cefr-analysis/fetch_cefr.js
 ```
 
-Sends words from `data/common_adj_words.txt` to the [VocabKitchen profiler API](https://vocabkitchen.com/profiler) in batches and saves the raw response.
+Sends words from `sources/new_words.txt` to the [VocabKitchen profiler API](https://vocabkitchen.com/profiler) in batches and saves the raw response.
 
-**Input:** `data/common_adj_words.txt`
+**Input:** `sources/new_words.txt`
 **Output:** `data/api_response.json`
 
 ### 2. Parse API response
@@ -73,11 +73,11 @@ Merges new words from the analysis into the master CEFR word list, skipping dupl
 
 ## Data Files
 
-All data files are in `scripts/cefr-analysis/data/` (git-ignored).
+`data/` above means `scripts/cefr-analysis/data/` (git-ignored). `sources/` is in the project root and also git-ignored.
 
 | File | Description |
 |------|-------------|
 | `api_response.json` | Raw API response from VocabKitchen |
 | `cefr_analysis.json` | Clean `{ "A1": [...], "A2": [...], ..., "Off-List": [...] }` mapping |
 | `offlist_results.json` | Per-word lookup results from cefrlookup.com with source details |
-| `cefr_words_en.json` | Master CEFR word list for the extension |
+| `cefr_words_en.json` | Master CEFR word list for these scripts (the extension loads `data/cefr-words.js` in the project root) |

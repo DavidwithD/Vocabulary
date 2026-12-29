@@ -1,5 +1,7 @@
 # F-01: Word Form Highlighting
 
+> The original red highlight was replaced by the lavender and amber styles in [F-03](F-03-smart-discovery.md).
+
 ## Problem
 
 Users save base words like "run" or "apple". On web pages, these words appear in many forms: *runs, ran, running, apples*. The extension should highlight all forms, not just the exact base word.
@@ -18,7 +20,7 @@ This is the reverse of generating all forms (which doesn't scale). See [ADR-001]
 
 - Walk DOM text nodes using `TreeWalker`
 - Split text into words, lemmatize each, check against Set
-- Wrap matches in `<span class="vocab-builder-highlight">` with bold red styling
+- Wrap matches in a `<span>` with a class for the word's state
 - Handle dynamic content via `MutationObserver`
 - Re-highlight on storage change (word added/removed)
 

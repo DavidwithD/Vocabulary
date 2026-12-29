@@ -1,5 +1,7 @@
 # F-06: Configurable Common Words Threshold
 
+> Superseded by [F-11](F-11-cefr-vocabulary-levels.md): the numeric threshold is now a CEFR level.
+
 ## Problem
 
 The common words filter was hardcoded to the top 3,000 most frequent English words. Users with different proficiency levels need different thresholds — beginners benefit from a larger filter (fewer highlights), while advanced learners want a smaller filter to surface more words.

@@ -1,5 +1,7 @@
 # F-08: Highlight Toggle
 
+> The common words threshold mentioned here is now the CEFR level ([F-11](F-11-cefr-vocabulary-levels.md)).
+
 ## Problem
 
 Sometimes users want to read without distraction but keep their vocabulary data intact. There was no way to temporarily disable highlighting without uninstalling or disabling the extension entirely.
