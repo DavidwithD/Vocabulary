@@ -12,13 +12,14 @@ const translateAll = async (_lang: string, target: string, words: string[]) =>
 function stubComputedStyle(): void {
   const original = window.getComputedStyle.bind(window);
   vi.stubGlobal('getComputedStyle', (el: HTMLElement) => {
-    const { display, textOverflow, lineHeight, fontSize, paddingTop } = original(el);
+    const { display, textOverflow, lineHeight, fontSize, paddingTop, position } = original(el);
     return {
       display: display || 'inline',
       textOverflow,
       lineHeight,
       fontSize,
       paddingTop: paddingTop || '0px',
+      position,
       overflowY: 'visible',
       webkitLineClamp: el.getAttribute('style')?.match(/-webkit-line-clamp:(\d+)/)?.[1] ?? 'none',
     };
@@ -130,6 +131,14 @@ describe('blocks without room for translations', () => {
       '<div style="display:grid"><p data-box="0 20"><i>cat</i></p><p data-box="0 20">dog</p></div>',
     ],
     [
+      'a paragraph beside an image that comes before its heading',
+      '<div style="display:grid"><img data-box="0 40"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p></div>',
+    ],
+    [
+      'a paragraph beside one in another column',
+      '<div style="display:grid"><p data-box="0 20"><i>cat</i></p><p data-box="20 40">dog</p><p data-box="0 20">cow</p></div>',
+    ],
+    [
       'stacked grid items that are not paragraphs or headings',
       '<div style="display:grid"><div data-box="0 20"><i>cat</i></div><div data-box="20 40">dog</div></div>',
     ],
@@ -151,6 +160,10 @@ describe('blocks without room for translations', () => {
     [
       'a heading stacked in a flex column after a hidden item',
       '<div style="display:flex"><p data-box="0 20.4">dog</p><p>hidden</p><h2 data-box="20 40"><i>cat</i></h2></div>',
+    ],
+    [
+      'a stacked paragraph under an overlay',
+      '<div style="display:grid"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p><div style="position:absolute" data-box="0 40"></div></div>',
     ],
     ['text next to an empty block', '<p><i>cat</i><span style="display:block"></span></p>'],
     [

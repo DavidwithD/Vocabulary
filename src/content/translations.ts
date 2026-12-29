@@ -20,6 +20,7 @@ const TIGHT_SELECTOR =
 const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell']);
 const ITEM_CONTAINER_RE = /flex|grid/;
 const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
+const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
 const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
@@ -57,32 +58,20 @@ function hasNestedText(block: HTMLElement): boolean {
   });
 }
 
-/** Find the closest sibling that takes up space, in the direction of `step`. */
-function findVisibleSibling(
-  block: HTMLElement,
-  step: 'previousElementSibling' | 'nextElementSibling'
-): Element | null {
-  let sibling = block[step];
-  while (sibling && sibling.getBoundingClientRect().height === 0) sibling = sibling[step];
-  return sibling;
-}
-
-/** Whether this is article text with its siblings above and below it, not beside it. */
+/** Whether this is article text with the other items above and below it, not beside it. */
 function isStackedProse(block: HTMLElement): boolean {
   if (!block.matches(PROSE_SELECTOR)) return false;
-  const siblings = [
-    findVisibleSibling(block, 'previousElementSibling'),
-    findVisibleSibling(block, 'nextElementSibling'),
-  ].filter((sibling) => sibling !== null);
   const { top, bottom } = block.getBoundingClientRect();
-  return (
-    siblings.length > 0 &&
-    siblings.every((sibling) => {
-      const other = sibling.getBoundingClientRect();
-      // Positions are fractional, so neighbours may overlap by less than a pixel
-      return other.bottom <= top + 1 || other.top >= bottom - 1;
-    })
-  );
+  let hasStackedItem = false;
+  // An item beside this one can be anywhere in the container, not only next to it in the HTML
+  for (const item of block.parentElement?.children ?? []) {
+    const other = item.getBoundingClientRect();
+    if (item === block || other.height === 0) continue;
+    // Positions are fractional, so neighbours may overlap by less than a pixel
+    if (other.bottom <= top + 1 || other.top >= bottom - 1) hasStackedItem = true;
+    else if (!OUT_OF_FLOW_POSITIONS.has(getComputedStyle(item).position)) return false;
+  }
+  return hasStackedItem;
 }
 
 function canShowTranslations(block: HTMLElement): boolean {
