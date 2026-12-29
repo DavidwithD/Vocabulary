@@ -149,8 +149,9 @@ function addCommonWordAsLearning(): void {
   if (!selectedText || !/^\p{L}+$/u.test(selectedText) ||
       textNode?.nodeType !== Node.TEXT_NODE) return;
 
+  // Text we never processed (e.g. inside an editor) carries no lemma
   const lemma = (textNode as any).lemma;
-  if (!lemma) return; // text the highlighter hasn't processed
+  if (!lemma) return;
 
   selection?.removeAllRanges();
   saveWord(lemma, 'learning', learningWordSet);
@@ -181,10 +182,13 @@ function addCommonWordAsLearning(): void {
  * Handle single clicks:
  * - Unknown word → add to learning
  * - Learning word → promote to familiar
+ * Clicks inside a link are left to the link and never change a word.
  */
 document.addEventListener('click', (e: MouseEvent) => {
   if (!highlightEnabled) return;
   const target = e.target as HTMLElement;
+
+  if (target.closest('a[href]')) return;
 
   if (target.classList.contains(UNKNOWN_CLASS)) {
     const lemma = target.dataset.lemma;
