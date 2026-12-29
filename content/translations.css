@@ -12,6 +12,8 @@
 .vocab-builder-unknown[data-vocab-translation],
 .vocab-builder-learning[data-vocab-translation] {
   position: relative;
+  /* A word split across lines leaves its translation almost no width */
+  white-space: nowrap;
 }
 
 .vocab-builder-unknown[data-vocab-translation]::before,
