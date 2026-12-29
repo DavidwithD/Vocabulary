@@ -38,6 +38,16 @@ describe('translateWords', () => {
     expect(await translateWords('en', 'fr', ['cat'])).toEqual({ cat: 'chat' });
   });
 
+  it('makes a new translator after one fails', async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce({ translate: vi.fn().mockRejectedValue(new Error('broken')) })
+      .mockResolvedValueOnce({ translate: async () => 'perro' });
+    vi.stubGlobal('Translator', { create });
+    await expect(translateWords('en', 'es', ['dog'])).rejects.toThrow('broken');
+    expect(await translateWords('en', 'es', ['dog'])).toEqual({ dog: 'perro' });
+  });
+
   it('fails clearly in a browser without the translator', async () => {
     await expect(translateWords('en', 'de', ['cat'])).rejects.toThrow('newer Chrome');
   });

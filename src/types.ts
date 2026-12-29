@@ -78,6 +78,8 @@ export interface PageStatsResponse {
   unfamiliar: number;
   learning: number;
   familiar: number;
+  /** Why some words have no translation, null if none failed */
+  translationError: string | null;
 }
 
 export interface UnknownWordsRequest {

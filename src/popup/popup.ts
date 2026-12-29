@@ -378,10 +378,13 @@ async function turnOnTranslation(): Promise<void> {
   };
   translationStatus.textContent = 'Preparing translation…';
   try {
-    await store.set('translationEnabled', false);
+    // Save the choice first, since the popup may close during the download
+    await Promise.all([
+      store.set('translationEnabled', false),
+      store.set('translationLanguage', target),
+    ]);
     await downloadLanguagePack(currentLang, target, showProgress);
     if (request !== translationRequest) return;
-    await store.set('translationLanguage', target);
     await store.set('translationEnabled', true);
     translationStatus.textContent = '';
   } catch (error) {
@@ -404,6 +407,7 @@ translationToggle.addEventListener('change', () => {
 
 translationSelect.addEventListener('change', () => {
   if (translationToggle.checked) turnOnTranslation();
+  else store.set('translationLanguage', translationSelect.value);
 });
 
 // Copy and Download handlers
@@ -457,6 +461,9 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (chrome.runtime.lastError || !response) {
         pageStatsEl.style.display = 'none';
         return;
+      }
+      if (response.translationError && !translationStatus.textContent) {
+        translationStatus.textContent = `Some words on this page weren't translated: ${response.translationError}`;
       }
       pageStatsEl.innerHTML =
         '<span class="stat"><span class="dot" style="background:#5e35b1;"></span><strong style="color:#5e35b1;">' +

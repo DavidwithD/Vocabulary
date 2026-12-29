@@ -34,7 +34,7 @@ import {
   refreshHighlighting,
   createWordSpan,
 } from './highlighter';
-import { queueTranslation, setTargetLanguage } from './translations';
+import { getTranslationError, queueTranslation, setTargetLanguage } from './translations';
 
 // Changes shown on this page that the service worker hasn't confirmed yet
 let pendingChanges = 0;
@@ -379,6 +379,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         unfamiliar: pageUnfamiliarLemmas.size,
         learning: pageLearningLemmas.size,
         familiar: pageFamiliarLemmas.size,
+        translationError: getTranslationError(),
       });
     } else if (msg.type === 'getUnknownWords') {
       sendResponse({

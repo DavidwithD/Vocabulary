@@ -39,7 +39,11 @@ export async function translateWords(
     const key = `${source}:${target}:${word}`;
     let text = translations.get(key);
     if (text === undefined) {
-      text = cleanTranslation(word, await translator.translate(word));
+      const translated = await translator.translate(word).catch((error) => {
+        translators.delete(`${source}:${target}`); // it may be broken, so make a new one next time
+        throw error;
+      });
+      text = cleanTranslation(word, translated);
       translations.set(key, text);
     }
     result[word] = text;

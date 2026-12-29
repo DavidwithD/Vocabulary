@@ -12,14 +12,16 @@ Show a short translation in small grey text above each unknown and learning word
 
 ### Settings
 
-The popup has a "Translate words" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again.
+The popup has a "Translate words" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
 
 ### Display
 
 - The translation is a CSS `::before` on the highlighted span, so page text, copying and highlight removal are unaffected.
 - Blocks with a translation get a line height of 2.1, unless theirs is already taller. The spacing stays after a word becomes familiar, so text doesn't move while reading.
+- Blocks that would cut off translations above their first row get a little top padding.
 - Long translations are cut off so they don't cover the next word's.
-- Navigation, buttons, labels, code, flex and grid items, and truncated text get no translations, because taller rows would break them.
+- Navigation, buttons, labels, code, flex and grid items, and truncated text get no translations, because taller rows would break them. Text next to nested blocks, such as a list item with a sublist, gets none either, because the nested blocks would inherit the taller rows.
+- If some words can't be translated, the popup shows why.
 - Nothing is shown when the translation equals the word, as for most names.
 
 ### Limits

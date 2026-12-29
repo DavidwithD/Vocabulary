@@ -4,6 +4,11 @@
   line-height: 2.1 !important;
 }
 
+/* Room for the first row's translations where they would be cut off */
+[data-vocab-first-row] {
+  padding-top: 0.5em !important;
+}
+
 .vocab-builder-unknown[data-vocab-translation],
 .vocab-builder-learning[data-vocab-translation] {
   position: relative;

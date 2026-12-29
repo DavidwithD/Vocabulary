@@ -24,6 +24,8 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time
 - **translate.test.ts** — Cleaning, caching and retrying translations
+- **translations.test.ts** — Failed requests, and which blocks get translations
+- **popup-translation.test.ts** — Saving the translation settings in the popup
 - **translation-languages.test.ts** — Matching the browser's language
 
 ## Adding New Tests
@@ -31,3 +33,6 @@ npm run test:watch  # watch mode (re-runs on file save)
 1. Create a new `.test.ts` file in this folder
 2. Import directly from `../src/...` (no build step needed)
 3. Use `describe`, `it`, `expect` from `vitest`
+4. If the test needs a page, start the file with `// @vitest-environment happy-dom`
+
+`package.json` isn't in git, so install the page environment once with `npm install --save-dev happy-dom`. It doesn't calculate layout; check positions and heights in Chrome.
