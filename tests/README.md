@@ -35,4 +35,4 @@ npm run test:watch  # watch mode (re-runs on file save)
 3. Use `describe`, `it`, `expect` from `vitest`
 4. If the test needs a page, start the file with `// @vitest-environment happy-dom`
 
-`package.json` isn't in git, so install the page environment once with `npm install --save-dev happy-dom`. It doesn't calculate layout; check positions and heights in Chrome.
+happy-dom doesn't calculate layout; check positions and heights in Chrome.
