@@ -255,6 +255,7 @@ interface InitStorageData {
   words_en: WordEntry[] | null;
   words_fr: WordEntry[];
   words_es: WordEntry[];
+  words_ko: WordEntry[];
   language: Language;
   cefrLevel: CefrLevel | null;
   commonWordThreshold: number | null;
@@ -268,6 +269,7 @@ chrome.storage.local.get(
     words_en: null,
     words_fr: [],
     words_es: [],
+    words_ko: [],
     language: DEFAULT_LANGUAGE,
     cefrLevel: null,
     commonWordThreshold: null,
@@ -297,7 +299,7 @@ chrome.storage.local.get(
     const wordsKey = getWordsKey();
     type WordsKey = keyof Pick<
       InitStorageData,
-      'words_en' | 'words_fr' | 'words_es'
+      'words_en' | 'words_fr' | 'words_es' | 'words_ko'
     >;
     const wordList = storageData[wordsKey as WordsKey] || [];
     const { familiar, learning } = buildWordSets(wordList);

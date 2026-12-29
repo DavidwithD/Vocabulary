@@ -9,6 +9,7 @@ export interface StoreData {
   words_en: WordEntry[];
   words_fr: WordEntry[];
   words_es: WordEntry[];
+  words_ko: WordEntry[];
   language: Language;
   cefrLevel: CefrLevel;
   highlightEnabled: boolean;
@@ -28,6 +29,7 @@ const DEFAULTS: StoreData = {
   words_en: [],
   words_fr: [],
   words_es: [],
+  words_ko: [],
   language: 'en',
   cefrLevel: 'B2',
   highlightEnabled: true,

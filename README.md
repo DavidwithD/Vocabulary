@@ -1,6 +1,6 @@
 # Vocabulary Builder
 
-A Chrome extension that helps users build vocabulary in **English**, **French**, and **Spanish** by highlighting unfamiliar words on any web page.
+A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, and **Korean** by highlighting unfamiliar words on any web page.
 
 - 🟣 **Lavender** — unfamiliar words (click to add to learning list)
 - 🟠 **Amber** — learning words (click to mark as familiar)
@@ -43,6 +43,7 @@ src/                    # TypeScript source
     lemmatizer.ts       # Lemmatization dispatcher
     lemmatizer-fr.ts    # French lemmatizer
     lemmatizer-es.ts    # Spanish lemmatizer
+    lemmatizer-ko.ts    # Korean lemmatizer
   background/           # Service worker: saves words, history and backups
   storage/              # chrome.storage and IndexedDB wrappers
   worker-client.ts      # Requests to the service worker

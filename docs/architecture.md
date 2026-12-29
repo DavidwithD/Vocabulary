@@ -30,9 +30,9 @@
 | Component      | Files                                                                                                                                                                            | Role                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Popup UI       | `popup/popup.html`, `src/popup/popup.ts`, `popup/styles.css`                                                                                                                     | View and manage words; configure language, level, toggle; show page stats |
-| Content Script | `src/content/state.ts`, `src/content/lemmatizer.ts`, `src/content/lemmatizer-fr.ts`, `src/content/lemmatizer-es.ts`, `src/content/highlighter.ts`, `src/content/interactions.ts` | Highlight matched words on web pages; track per-page word counts          |
-| Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish)                                                                              | CEFR-graded vocabulary lists per language                                 |
-| NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish)                                                          | Lemmatization: map inflected forms to base forms                          |
+| Content Script | `src/content/state.ts`, `src/content/lemmatizer.ts`, `src/content/lemmatizer-fr.ts`, `src/content/lemmatizer-es.ts`, `src/content/lemmatizer-ko.ts`, `src/content/highlighter.ts`, `src/content/interactions.ts` | Highlight matched words on web pages; track per-page word counts          |
+| Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish), `data/cefr-words-ko.js` (Korean)                                                                              | CEFR-graded vocabulary lists per language                                 |
+| NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish), `src/content/lemmatizer-ko.ts` (Korean)                                                          | Lemmatization: map inflected forms to base forms                          |
 | Translations   | `src/content/translations.ts`, `content/translations.css`, `src/background/translate.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words; see [F-16](features/F-16-word-translations.md) |
 | Storage        | Chrome Storage API (`chrome.storage.local`)                                                                                                                                      | Persist word lists (per language), settings                               |
 | Service Worker | `src/background/*.ts`, `src/storage/history.ts`, `src/worker-client.ts` | Only writer of word lists and history; saves and imports backups |
@@ -59,12 +59,13 @@ Words are stored per language in `chrome.storage.local`:
 
 | Key                | Type                       | Default | Description                            |
 | ------------------ | -------------------------- | ------- | -------------------------------------- |
-| `language`         | `'en'` \| `'fr'` \| `'es'` | `'en'`  | Active language                        |
+| `language`         | `'en'` \| `'fr'` \| `'es'` \| `'ko'` | `'en'`  | Active language                        |
 | `cefrLevel`        | `'A1'`–`'C2'`              | `'B2'`  | CEFR level (shared across languages)   |
 | `highlightEnabled` | boolean                    | `true`  | Highlighting on/off                    |
 | `words_en`         | array                      | `[]`    | English word list (`{ word, status }`) |
 | `words_fr`         | array                      | `[]`    | French word list (`{ word, status }`)  |
 | `words_es`         | array                      | `[]`    | Spanish word list (`{ word, status }`) |
+| `words_ko`         | array                      | `[]`    | Korean word list (`{ word, status }`)  |
 | `translationEnabled` | boolean | `false` | Translations above words on/off |
 | `translationLanguage` | string | `''` | Language to translate into, `''` until chosen |
 | `lastBackupAt` | number | `0` | When the last backup was saved (ms) |
@@ -139,7 +140,7 @@ Popup opens → sendMessage("getPageStats") → Content Script responds with Set
 
 ### Lemmatization Cache
 
-A `Map<string, string>` caches `word → lemma` results per language (`lemmaCache` for English, `lemmaCacheFr` for French, `lemmaCacheEs` for Spanish). Most pages repeat words — each unique word only needs one NLP/rule call. Caches are never cleared (bounded by page vocabulary size, typically < 5000 entries).
+A `Map<string, string>` caches `word → lemma` results per language (`lemmaCache` for English, `lemmaCacheFr` for French, `lemmaCacheEs` for Spanish; the Korean lemmatizer keeps its own). Most pages repeat words — each unique word only needs one NLP/rule call. Caches are never cleared (bounded by page vocabulary size, typically < 5000 entries).
 
 ### Chunked Processing
 

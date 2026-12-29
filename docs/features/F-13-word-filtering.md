@@ -11,12 +11,14 @@ The highlighter picks up tokens that are not meaningful English words:
 
 Add a `shouldSkipWord(word)` guard in `src/content/highlighter.ts` that rejects a token before it reaches lemmatization or classification:
 
-1. **Length check** — skip any token with `word.length <= 1`.
+1. **Length check** — skip any token with `word.length <= 1`, except in Korean, where one syllable is often a whole word (집, 물).
 2. **Script check** (per language):
    - **English** — `/^[a-zA-Z]+$/` (basic Latin only)
    - **French / Spanish** — `/^[a-zA-ZÀ-ÖØ-öø-ÿ]+$/` (basic Latin + accented Latin characters like `é`, `ñ`, `ü`, etc.)
+   - **Korean** — `/^[가-힣]+$/` (Hangul syllables only)
+3. **Detached particles** (Korean) — skip a particle or form of 이다 that directly follows other text, as in `<a>서울</a>을` or '학교'는. `lemmatizeSentence` in `src/content/lemmatizer.ts` does this, since it needs the text before the token.
 
-This filters out IPA symbols, CJK, Cyrillic, archaic letters, and other non-applicable scripts in all three language modes.
+This filters out IPA symbols, CJK, Cyrillic, archaic letters, and other non-applicable scripts in all language modes.
 
 The guard applies in both `processTextNode` and `wrapWordInTextNodes`. Skipped tokens are rendered as plain text nodes — they are never wrapped in highlight spans and never counted in page stats.
 
