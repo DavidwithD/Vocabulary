@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 const ANALYSIS_FILE = 'scripts/cefr-analysis/data/cefr_analysis.json';
 const CEFR_WORDS_FILE = 'scripts/cefr-analysis/data/cefr_words_en.json';
@@ -25,6 +25,6 @@ function main() {
   console.log(`\nDone. Added ${totalAdded} words to ${CEFR_WORDS_FILE}`);
 }
 
-module.exports = main;
+export default main;
 
-if (require.main === module) main();
+if (process.argv[1] === import.meta.filename) main();

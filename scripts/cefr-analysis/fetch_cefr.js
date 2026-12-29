@@ -1,5 +1,5 @@
-const fs = require('fs');
-const https = require('https');
+import fs from 'node:fs';
+import https from 'node:https';
 
 const WORDS_FILE = 'sources/new_words.txt';
 const OUTPUT_FILE = 'scripts/cefr-analysis/data/api_response.json';
@@ -82,6 +82,6 @@ async function main() {
   console.log('Done. Raw results saved to', OUTPUT_FILE);
 }
 
-module.exports = main;
+export default main;
 
-if (require.main === module) main();
+if (process.argv[1] === import.meta.filename) main();

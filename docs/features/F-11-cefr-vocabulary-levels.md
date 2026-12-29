@@ -69,8 +69,12 @@ const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 ### Rebuilding the Data File
 
 ```bash
-npm run build:cefr
+node scripts/build-cefr-words.js     # English
+node scripts/build-cefr-words-fr.js  # French
+node scripts/build-cefr-words-es.js  # Spanish
 ```
+
+**Do not commit a rebuilt `data/cefr-words.js` without reviewing it.** The committed English list was re-levelled after it was generated (March 2026), so the script no longer reproduces it and overwrites those levels. The French and Spanish lists rebuild unchanged.
 
 Requires the source files in `sources/`:
 

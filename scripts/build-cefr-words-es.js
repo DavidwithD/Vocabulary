@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const ELELEX_PATH = path.join(ROOT, 'sources', 'ELELex.tsv');
 const OUTPUT_PATH = path.join(ROOT, 'data', 'cefr-words-es.js');
 
