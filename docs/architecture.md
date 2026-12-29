@@ -81,6 +81,7 @@ Each language has a CEFR-graded word list organized by level:
 - **English**: `data/cefr-words.js` (`CEFR_WORDS`) — built from EFLLex + Octanove data
 - **French**: `data/cefr-words-fr.js` (`CEFR_WORDS_FR`) — built from FLELex data
 - **Spanish**: `data/cefr-words-es.js` (`CEFR_WORDS_ES`) — built from ELELex data
+- **Korean**: `data/cefr-words-ko.js` (`CEFR_WORDS_KO`) — built from a National Institute of Korean Language list
 
 `buildCommonWordsSet(cefrLevel)` selects the correct list based on `currentLanguage` and builds a Set of all words at or below the given level.
 

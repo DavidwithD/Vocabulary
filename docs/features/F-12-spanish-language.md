@@ -17,7 +17,7 @@ The existing `<select>` dropdown gains a new option: `<option value="es">Españo
 ### Spanish CEFR Word List
 
 - Source: **ELELex** (UCLouvain CEFRLex project, CC BY-NC-SA 4.0) — 14,290 lexical entries with frequency profiles per CEFR level
-- Build script: `scripts/build-cefr-words-es.js` parses `ELELex.tsv` (tab-separated), assigns each word to its lowest-frequency CEFR level meeting threshold (≥ 5), outputs `data/cefr-words-es.js`
+- Build script: `scripts/build-cefr-words-es.js` parses `ELELex.tsv` (tab-separated), assigns each word to the lowest CEFR level where its frequency is at least 5, outputs `data/cefr-words-es.js`
 - Result: **12,300 unique Spanish words** across A1–C2, stored as `CEFR_WORDS_ES` object
 
 ELELex column format differs from FLELex/EFLLex: columns are quoted and named `level_freq@a1` (lowercase) instead of `freq_A1`. The build script handles this.

@@ -17,7 +17,7 @@ A `<select>` dropdown in the popup settings, above the highlight toggle. Stored 
 ### French CEFR Word List
 
 - Source: **FLELex** (UCLouvain, CC BY-NC-SA 4.0) — 14,236 lemmas with frequency profiles per CEFR level
-- Build script: `scripts/build-cefr-words-fr.js` parses `FLELex.csv` (tab-separated), assigns each word to its highest-frequency CEFR level, outputs `cefr-words-fr.js`
+- Build script: `scripts/build-cefr-words-fr.js` parses `FLELex.csv` (tab-separated), assigns each word to the lowest CEFR level where its frequency is at least 5, outputs `data/cefr-words-fr.js`
 - Result: 13,048 unique French words across A1–C2, stored as `CEFR_WORDS_FR` object
 
 ### French Lemmatizer
@@ -46,10 +46,10 @@ Existing `words` data is auto-migrated to `words_en` on first load.
 
 | File                             | Role                              |
 | -------------------------------- | --------------------------------- |
-| `cefr-words-fr.js`               | French CEFR word list (generated) |
+| `data/cefr-words-fr.js`          | French CEFR word list (generated) |
 | `content/lemmatizer-fr.js`       | Rule-based French lemmatizer      |
 | `scripts/build-cefr-words-fr.js` | Build script for French word list |
-| `FLELex.csv`                     | Source data from UCLouvain        |
+| `sources/FLELex.csv`             | Source data from UCLouvain (gitignored) |
 
 ### Limitations
 
