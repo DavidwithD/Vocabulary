@@ -16,6 +16,7 @@ Add a `shouldSkipWord(word)` guard in `src/content/highlighter.ts` that rejects 
    - **English** — `/^[a-zA-Z]+$/` (basic Latin only)
    - **French / Spanish** — `/^[a-zA-ZÀ-ÖØ-öø-ÿ]+$/` (basic Latin + accented Latin characters like `é`, `ñ`, `ü`, etc.)
    - **Korean** — `/^[가-힣]+$/` (Hangul syllables only)
+3. **Detached particles** (Korean) — skip a particle or form of 이다 that directly follows other text, as in `<a>서울</a>을` or '학교'는. `lemmatizeSentence` in `src/content/lemmatizer.ts` does this, since it needs the text before the token.
 
 This filters out IPA symbols, CJK, Cyrillic, archaic letters, and other non-applicable scripts in all language modes.
 

@@ -80,6 +80,8 @@ const REGULAR_B_RE = /(입|잡|좁|접|씹|집|꼽|뽑|업|헤집|수줍)$/;
 const REGULAR_H_RE = /(좋|놓|넣|낳|쌓|닿|땋|찧|빻|끊|않|많|잃|싫|옳|끓|뚫|꿇|앓|닳|곯|괜찮)$/;
 const REGULAR_REU_RE = /(따|치|들|다다|우러)르$/;
 const REO_RE = /(이|푸|누)르$/;
+// Honorific verbs whose 시 contracts with 어요: 계시다 → 계세요
+const HONORIFIC_RE = /(계|주무|잡수)시$/;
 
 const VOWEL_RE = /[\u1161-\u1175]/g;
 const FINAL_VOWEL_RE = /[\u1161-\u1175]$/;
@@ -112,6 +114,7 @@ function vowelStems(stem: string, d: string): Record<StemKind, string[]> {
     if (vowel in CONTRACTIONS) a.push(before + CONTRACTIONS[vowel]);
     else if (!/[ᅱᅴ]/.test(vowel)) a.push(d);
     a.push(d + (vowel === 'ᅩ' ? '아' : '어'));
+    if (HONORIFIC_RE.test(stem)) a.push(`${before}ᅦ`);
   }
   return { plain: [d], eu: [d], a };
 }
@@ -122,6 +125,7 @@ function consonantStems(stem: string, d: string): Record<StemKind, string[]> {
   const ending = usesA(d) ? '아' : '어';
   let eu = [`${d}으`];
   let a = [d + ending];
+  if (stem.endsWith('놓')) a.push(`${d.slice(0, -2)}ᅪ`); // 놓아 → 놔
   if (final === L) {
     eu = [d, before];
   } else if (IRREGULAR_D_RE.test(stem)) {
@@ -160,7 +164,7 @@ function buildForms(predicates: string[]): PredicateForms {
 }
 
 /** Find the dictionary form with the longest stem that explains the whole word. */
-function findPredicate(word: string, forms: PredicateForms): string | undefined {
+function findLongestStem(word: string, forms: PredicateForms): string | undefined {
   const d = word.normalize('NFD');
   for (let end = d.length; end > 0; end--) {
     const stem = d.slice(0, end);
@@ -170,6 +174,16 @@ function findPredicate(word: string, forms: PredicateForms): string | undefined 
     }
   }
   return undefined;
+}
+
+// 가다 shares forms with these much rarer verbs, which have the longer stem (가는, 갈게요)
+const RARER_THAN_GO = new Set(['가늘다', '갈다']);
+const GO_FORMS = buildForms(['가다']);
+
+function findPredicate(word: string, forms: PredicateForms): string | undefined {
+  const lemma = findLongestStem(word, forms);
+  if (lemma && RARER_THAN_GO.has(lemma)) return findLongestStem(word, GO_FORMS) ?? lemma;
+  return lemma;
 }
 
 // ------------------------------------------------------------
@@ -200,10 +214,23 @@ function isParticle(noun: string, rest: string): boolean {
   return (final === 8 ? AFTER_L_RE : AFTER_CONSONANT_RE).test(rest);
 }
 
+// These shorten 에서 to 서: 여기서는
+const PLACE_PRONOUN_RE = /(여기|거기|저기|어디)$/;
+
 function isNounForm(noun: string, rest: string): boolean {
   if (isParticle(noun, rest)) return true;
+  if (rest.startsWith('서') && PLACE_PRONOUN_RE.test(noun)) return isParticle(noun, `에${rest}`);
   if (!rest.startsWith('들')) return false;
   return rest === '들' || isParticle('들', rest.slice(1));
+}
+
+/** Whether this is only a particle or a form of 이다, as left over after a link or a quote. */
+export function isNounSuffix(word: string): boolean {
+  return (
+    [AFTER_CONSONANT_RE, AFTER_L_RE, AFTER_VOWEL_RE].some((re) => re.test(word)) ||
+    COPULA_RE.test(word.normalize('NFD')) ||
+    (word.startsWith('들') && isNounForm('들', word.slice(1)))
+  );
 }
 
 /** Split a word at each syllable, longest start first, and return the first start that fits. */
@@ -311,37 +338,65 @@ function findShortestNoun(word: string): string | undefined {
 // Lemmatizer
 // ------------------------------------------------------------
 
-// Pronouns that change before a particle, and other short forms
-const IRREGULAR_NOUNS = new Map([
+// Pronouns that change before a particle, other short forms, and forms that look like a noun
+const IRREGULAR_FORMS = new Map([
   ['내가', '나'],
   ['제가', '저'],
   ['네가', '너'],
   ['누가', '누구'],
   ['누군가', '누구'],
-  ['어디서', '어디'],
+  ['내게', '나'],
+  ['제게', '저'],
+  ['네게', '너'],
   ['게', '것'],
   ['건', '것'],
   ['걸', '것'],
+  ['아니에요', '아니다'],
+  ['아니예요', '아니다'],
+  ['파란', '파랗다'],
 ]);
 const PRONOUNS = new Set(['나', '저', '너']);
 
+// Common nouns outside the word list that look like a listed noun with a particle or 이다
+const UNLISTED_NOUNS = [
+  ...['정의', '논의', '건의', '상의', '열의', '적의', '호의', '선의', '발의', '창의', '모의', '문의'],
+  ...['주가', '단가', '저가', '시가', '각도', '한도', '성과', '전과', '미로', '바이오', '코로나'],
+  ...['바이든', '이란', '대만', '여의도'],
+  ...['한국인', '중국인', '일본인', '미국인', '영국인', '독일인', '프랑스인', '러시아인', '유럽인'],
+  ...['조선인', '한인', '지인', '거인', '법인', '요인', '언론인', '경제인', '방송인'],
+];
+
+// One-syllable nouns that are more likely a verb or adjective before these: 적은, 해도
+const VERB_BEFORE_EUN = new Set('곧입낮막숨남죽들썩젖담참안감식품박적');
+const VERB_BEFORE_DO = new Set('해와사자');
+
+/** Whether a one-syllable noun with this ending is more likely a verb or adjective. */
+function isVerbLikely(noun: string, rest: string): boolean {
+  // Pronouns instead never take 가 in this form (나가 is 나가다, not 나)
+  if (PRONOUNS.has(noun)) return rest === '가';
+  if (rest === '는' || rest.startsWith('야')) return true; // 주는, 해야
+  if (rest === '은') return VERB_BEFORE_EUN.has(noun);
+  return rest.startsWith('도') && VERB_BEFORE_DO.has(noun);
+}
+
 /** Create a lemmatizer that knows the given words. Verbs and adjectives are listed with 다. */
 export function createKoLemmatizer(words: string[]): Lemmatizer {
-  const known = new Set(words);
+  const known = new Set([...words, ...UNLISTED_NOUNS]);
   const forms = buildForms(words.filter((word) => word.length > 1 && word.endsWith('다')));
   const cache = new Map<string, string>();
 
   function findKnown(word: string): string | undefined {
     if (known.has(word)) return word;
-    if (IRREGULAR_NOUNS.has(word)) return IRREGULAR_NOUNS.get(word);
+    if (IRREGULAR_FORMS.has(word)) return IRREGULAR_FORMS.get(word);
 
     const noun = findStart(word, 1, (start, rest) => known.has(start) && isNounForm(start, rest));
     const predicate = findPredicate(word, forms);
-    // One syllable with 는 is usually a verb (주는, 오는), except for pronouns
-    // which instead never take 가 in this form (나가 is 나가다, not 나)
-    const isVerbLikely =
-      noun?.length === 1 && word.slice(1) === (PRONOUNS.has(noun) ? '가' : '는');
-    if (noun && !(isVerbLikely && predicate)) return noun;
+    if (noun) {
+      const rest = word.slice(noun.length);
+      // 하고 is also a particle, but a listed verb is more likely (말하고)
+      if (rest.startsWith('하고') && known.has(`${noun}하다`)) return `${noun}하다`;
+      if (!(predicate && noun.length === 1 && isVerbLikely(noun, rest))) return noun;
+    }
     if (predicate) return predicate;
 
     return findStart(word, 1, (start, rest) => {

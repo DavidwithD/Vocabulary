@@ -340,7 +340,7 @@ function processTextNode(textNode: Text): void {
   const text = textNode.textContent;
   if (!text?.trim()) return;
 
-  const terms = lemmatizeSentence(text);
+  const terms = lemmatizeSentence(text, textNode.previousSibling?.textContent ?? '');
 
   const fragment = buildFragmentFromTerms(terms);
 

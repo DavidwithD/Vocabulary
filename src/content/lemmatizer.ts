@@ -6,7 +6,7 @@ import type { CoarsePOS, LemmatizedTerm, LemmaMatrixTerm } from '../types';
 import { currentLanguage } from './state';
 import { lemmatizeFr } from './lemmatizer-fr';
 import { lemmatizeEs } from './lemmatizer-es';
-import { createKoLemmatizer } from './lemmatizer-ko';
+import { createKoLemmatizer, isNounSuffix } from './lemmatizer-ko';
 import nlp from 'compromise';
 
 /**
@@ -114,16 +114,33 @@ function getWordLemmatizer(): (word: string) => string {
   return (lemmatizeKo ??= createKoLemmatizer(Object.values(CEFR_WORDS_KO).flat()));
 }
 
+// Ends in a letter or digit, then any closing marks: 서울, '학교', 서울(Seoul), 5%
+const ENDS_IN_TEXT_RE = /[\p{L}\p{N}]["'”’)\]}」』》〉%]*$/u;
+const ENDS_IN_NUMBER_RE = /\p{N}$/u;
+const KO_COUNTERS = new Set(['일', '인', '도', '만', '과']); // Words of their own after a number: 3일
+
+/** Whether a Korean token only continues the text before it, as in <a>서울</a>을. */
+function isDetachedSuffix(token: string, before: string): boolean {
+  if (currentLanguage !== 'ko' || !ENDS_IN_TEXT_RE.test(before)) return false;
+  if (ENDS_IN_NUMBER_RE.test(before) && KO_COUNTERS.has(token)) return false;
+  return isNounSuffix(token);
+}
+
 /**
  * Lemmatize a sentence dispatching to the correct language handler.
  * For English, uses lemmaMatrix (better accuracy with pre/post preservation).
  * For French/Spanish/Korean, falls back to word-by-word processing (no POS context).
  * 
+ * `before` is the text right before this one on the page, e.g. of a link.
+ *
  * Note: Return type varies by language:
  * - English: { text, lemma, pre, post }[]
  * - French/Spanish/Korean: { text, lemma, pos, isWord }[]
  */
-export function lemmatizeSentence(text: string): LemmatizedTerm[] | LemmaMatrixTerm[] {
+export function lemmatizeSentence(
+  text: string,
+  before = ''
+): LemmatizedTerm[] | LemmaMatrixTerm[] {
   if (currentLanguage === 'en') {
     return lemmatizeEn(text);
   }
@@ -131,8 +148,14 @@ export function lemmatizeSentence(text: string): LemmatizedTerm[] | LemmaMatrixT
   // Fallback for French/Spanish/Korean: word-by-word with their rule-based lemmatizers
   const tokens = text.match(/\p{L}+|[^\p{L}]+/gu) || [];
   const lemmatizer = getWordLemmatizer();
+  const endOfBefore = before.slice(-10); // A few characters are enough to see how it ends
 
-  return tokens.map((t) => {
+  return tokens.map((t, i) => {
+    // Two tokens back, since the one before may be only a closing mark
+    const textBefore = (i < 2 ? endOfBefore : '') + tokens.slice(Math.max(0, i - 2), i).join('');
+    if (isDetachedSuffix(t, textBefore)) {
+      return { text: t, lemma: '', pos: 'Other' as CoarsePOS, isWord: false };
+    }
     const isWord = /\p{L}/u.test(t);
     return {
       text: t,

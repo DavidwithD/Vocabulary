@@ -21,6 +21,7 @@ npm run test:watch  # watch mode (re-runs on file save)
   - Verifies `pre + text + post` reconstructs the original input
   - Covers punctuation, spacing variations, quotes, contractions
 - **lemmatizer-ko.test.ts** — Korean particles, verb endings, irregular stems and unlisted words
+- **korean-word-list.test.ts** — Korean base forms with the full word list, and particles left over after links and quotes
 - **word-list.test.ts** — Word status changes and merging
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time
