@@ -2,15 +2,11 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { changeWord } from '../src/worker-client';
 import { learningWordSet, pageCommonLemmas, pageLearningLemmas } from '../src/content/state';
-import { getPhraseWord, setPhraseWord } from '../src/content/translations';
 
 // Saving never finishes, so the page isn't re-synced with the empty stored list
 vi.mock('../src/worker-client', () => ({ changeWord: vi.fn(() => new Promise(() => {})) }));
 vi.mock('../src/storage/store', () => ({ get: vi.fn(async () => []), subscribe: vi.fn() }));
-vi.mock('../src/content/translations', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/content/translations')>()),
-  queueTranslation: vi.fn(),
-}));
+vi.mock('../src/content/translations', () => ({ queueTranslation: vi.fn() }));
 
 const WORD_WIDTH = 10;
 
@@ -66,18 +62,6 @@ describe('double-clicking a common word', () => {
     expect(changeWord).toHaveBeenCalledExactlyOnceWith(expect.anything(), '나무', 'learning', 'page');
     expect([...paragraph.querySelectorAll('span')].map((span) => span.textContent)).toEqual(['나무', '나무']);
     expect(paragraph.textContent).toBe('나무 공원 나무');
-  });
-
-  it('keeps the word in its phrase', () => {
-    const paragraph = openPage(['볼', ' ', '수', ' ', '있다']);
-    const phraseWord = { phrase: { text: '볼 수 있다', spans: [] }, index: 0 };
-    setPhraseWord(paragraph.firstChild as Text, phraseWord);
-
-    doubleClick(paragraph, 5);
-
-    const span = paragraph.querySelector('span')!;
-    expect(getPhraseWord(span)).toBe(phraseWord);
-    expect(phraseWord.phrase.spans).toEqual([span]);
   });
 
   it.each([

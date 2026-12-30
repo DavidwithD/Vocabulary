@@ -44,7 +44,6 @@ src/                    # TypeScript source
     lemmatizer-fr.ts    # French lemmatizer
     lemmatizer-es.ts    # Spanish lemmatizer
     lemmatizer-ko.ts    # Korean words, from the analysis in background/korean.ts
-    phrases-ko.ts       # Korean grammar phrases
   background/           # Service worker: saves words, history and backups
   storage/              # chrome.storage and IndexedDB wrappers
   worker-client.ts      # Requests to the service worker

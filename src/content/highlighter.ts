@@ -18,7 +18,7 @@ import {
 import { analyzeKorean } from '../worker-client';
 import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
 import { hasKorean, withWordStart } from './lemmatizer-ko';
-import { queueTranslation, removeTranslations, setPhraseWord } from './translations';
+import { queueTranslation, removeTranslations } from './translations';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
@@ -334,9 +334,7 @@ function buildFragmentFromTerms(
         continue;
       }
 
-      const node = createNodeByLemma(term.text, term.lemma);
-      if (term.phrase) setPhraseWord(node, term.phrase);
-      fragment.appendChild(node);
+      fragment.appendChild(createNodeByLemma(term.text, term.lemma));
     }
   }
 

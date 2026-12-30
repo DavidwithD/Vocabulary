@@ -1,21 +1,28 @@
 // ============================================================
-// Korean words and phrases, built from the output of the analyzer in the service worker
+// Korean words, built from the output of the analyzer in the service worker
 // ============================================================
 
-import type { KoToken, LemmatizedTerm, Phrase } from '../types';
-import { findPhrase, type KoWord, type Morpheme, type MorphemeKind } from './phrases-ko';
+import type { KoToken, LemmatizedTerm } from '../types';
+
+/**
+ * N noun, S suffix, A adverb or determiner, V verb or adjective, X suffix that makes a verb (하다),
+ * T modifier ending (ㄹ, 는), E other ending, J particle or 이다, O anything else
+ */
+type MorphemeKind = 'N' | 'S' | 'A' | 'V' | 'X' | 'T' | 'E' | 'J' | 'O';
+
+interface Morpheme {
+  text: string;
+  kind: MorphemeKind;
+}
 
 // Tags of the Sejong tag set, which the analyzer uses
 const KINDS: [RegExp, MorphemeKind][] = [
   [/^(VV|VA|VX|VCN)$/, 'V'],
   [/^(XSV|XSA)$/, 'X'],
-  [/^VCP$/, 'C'],
-  [/^NNB$/, 'B'],
   [/^(N|XR|XPN)/, 'N'],
   [/^XSN$/, 'S'],
   [/^(MA|MM|IC)/, 'A'],
-  [/^J/, 'J'],
-  [/^EP$/, 'P'],
+  [/^(J|VCP)/, 'J'],
   [/^ETM$/, 'T'],
   [/^E/, 'E'],
 ];
@@ -53,7 +60,7 @@ const HEAR_OR_LIFT_RE = /^들[어었으은을]/;
 const HEARD_RE = /(음악|노래|소리|목소리|소식|이야기|얘기|말|말씀|수업|강의|라디오|뉴스|설명|대답|질문|소문)[을를]$/;
 
 // Kinds that can't start a word, only continue one
-const CONTINUING_KINDS = 'JEPTCSX';
+const CONTINUING_KINDS = 'JETSX';
 
 const HANGUL_RE = /[가-힣]/;
 const LETTER_OR_DIGIT_RE = /[\p{L}\p{N}]/u;
@@ -132,7 +139,7 @@ export function createKoParser(words: string[]) {
   }
 
   /** The base form, or '' if this is only a particle, ending or form of 이다. */
-  function getLemma({ text, morphemes }: KoWord): string {
+  function getLemma(text: string, morphemes: Morpheme[]): string {
     if (FIXED_FORMS.has(text)) return text;
     const contracted = CONTRACTED_FORMS.get(text);
     if (contracted) return contracted;
@@ -148,29 +155,18 @@ export function createKoParser(words: string[]) {
         return getPredicate(stem + part) ?? (known.has(stem) ? stem : `${stem}${part}다`);
       }
       // Nouns don't take endings, so this is a verb it doesn't know in this form: 주무세요
-      if (stem && (kind === 'E' || kind === 'P')) return getPredicate(stem) ?? stem;
-      if (!'NBSA'.includes(kind) || (stem && part === '들')) break;
+      if (stem && kind === 'E') return getPredicate(stem) ?? stem;
+      if (!'NSA'.includes(kind) || (stem && part === '들')) break;
       stem += part;
     }
     return stem === '거' ? '것' : stem;
   }
 
   /** The base form of a separate word that the analyzer takes for a particle or ending: 서 in 서 있는. */
-  function getMistakenLemma({ text, morphemes }: KoWord): string {
+  function getMistakenLemma(text: string, morphemes: Morpheme[]): string {
     if (known.has(text)) return text;
     const first = morphemes[0]?.text;
     return getPredicate(text) ?? (known.has(first) ? first : text);
-  }
-
-  function markPhrases(run: { term: LemmatizedTerm; word: KoWord }[]): void {
-    for (let i = 0; i < run.length; ) {
-      const match = findPhrase(run.slice(i).map(({ word }) => word));
-      if (match) {
-        const phrase: Phrase = { text: match.text, spans: [] };
-        run.slice(i, i + match.length).forEach(({ term }, index) => (term.phrase = { phrase, index }));
-      }
-      i += match?.length ?? 1;
-    }
   }
 
   /** `tokens` is the analysis of `withWordStart(text, before)`. */
@@ -181,15 +177,10 @@ export function createKoParser(words: string[]) {
     const groups = groupByWord(analyzed, words.map((word) => word.index!), tokens);
 
     const terms: LemmatizedTerm[] = [];
-    let run: { term: LemmatizedTerm; word: KoWord }[] = []; // Words with only spaces between them
     let end = wordStart.length;
     const addGap = (until: number) => {
       const gap = analyzed.slice(end, until);
       if (gap) terms.push({ text: gap, lemma: gap, isWord: false });
-      if (gap.trim()) {
-        markPhrases(run);
-        run = [];
-      }
     };
 
     words.forEach((word, i) => {
@@ -204,22 +195,19 @@ export function createKoParser(words: string[]) {
         if (start < wordStart.length) return; // In the text before
         addGap(start);
         end = start + part.text.length;
-        const koWord = { text: part.text, morphemes: morphemes[j] };
         const isHeard = HEARD_RE.test(words[i - 1]?.[0] ?? '') && HEAR_OR_LIFT_RE.test(part.text);
         // Such as 는 in '학교'는
         const followsText = LETTER_OR_DIGIT_RE.test(word[0].slice(0, part.start));
         const isWord = !followsText || !CONTINUING_KINDS.includes(morphemes[j][0]?.kind ?? 'O');
         // Without a sentence around it, a listed word is most likely just that word
         const isAlone = analyzed.trim() === part.text && known.has(part.text);
-        const getWordLemma = () => (isAlone ? part.text : getLemma(koWord) || getMistakenLemma(koWord));
+        const getWordLemma = () =>
+          isAlone ? part.text : getLemma(part.text, morphemes[j]) || getMistakenLemma(part.text, morphemes[j]);
         const lemma = isHeard ? '듣다' : isWord ? getWordLemma() : '';
-        const term = { text: part.text, lemma, isWord };
-        terms.push(term);
-        if (isWord) run.push({ term, word: koWord });
+        terms.push({ text: part.text, lemma, isWord });
       });
     });
     addGap(analyzed.length);
-    markPhrases(run);
     return terms;
   };
 }

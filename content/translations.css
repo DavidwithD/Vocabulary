@@ -38,11 +38,3 @@
   pointer-events: none;
   user-select: none;
 }
-
-/* A phrase's translation starts at its first highlighted word and covers the rest */
-.vocab-builder-unknown[data-vocab-phrase]::before,
-.vocab-builder-learning[data-vocab-phrase]::before {
-  left: 0;
-  transform: none;
-  max-width: calc(100% * var(--vocab-phrase-width));
-}

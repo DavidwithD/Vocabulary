@@ -34,14 +34,7 @@ import {
   refreshHighlighting,
   createWordSpan,
 } from './highlighter';
-import {
-  getPhraseWord,
-  getTranslationError,
-  movePhraseTranslations,
-  queueTranslation,
-  setPhraseWord,
-  setTargetLanguage,
-} from './translations';
+import { getTranslationError, queueTranslation, setTargetLanguage } from './translations';
 
 // Changes shown on this page that the service worker hasn't confirmed yet
 let pendingChanges = 0;
@@ -132,7 +125,6 @@ function promoteToFamiliar(lemma: string): void {
   saveWord(lemma, 'familiar', familiarWordSet);
   moveSpans(lemma, pageLearningLemmas, pageFamiliarLemmas,
     FAMILIAR_CLASS, { bg: '', color: '', cursor: '' });
-  movePhraseTranslations(pageFamiliarLemmas.get(lemma) ?? []);
 }
 
 /**
@@ -187,8 +179,6 @@ function addCommonWordAsLearning(e: MouseEvent): void {
   for (const node of textNodes) {
     if (!node.parentNode) continue;
     const span = createWordSpan(node.textContent || '', lemma, 'learning');
-    const phraseWord = getPhraseWord(node);
-    if (phraseWord) setPhraseWord(span, phraseWord);
     node.parentNode.replaceChild(span, node);
     learningSet.add(span);
   }

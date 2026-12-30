@@ -2,7 +2,6 @@
 // Translations above unknown and learning words
 // ============================================================
 
-import type { Phrase, PhraseWord } from '../types';
 import { translateWords } from '../worker-client';
 import {
   FAMILIAR_CLASS,
@@ -17,8 +16,6 @@ import {
 const TRANSLATION_ATTR = 'data-vocab-translation';
 const ROWS_ATTR = 'data-vocab-rows';
 const FIRST_ROW_ATTR = 'data-vocab-first-row';
-const PHRASE_ATTR = 'data-vocab-phrase';
-const PHRASE_WIDTH_PROPERTY = '--vocab-phrase-width';
 
 const BATCH_SIZE = 50; // Words per request, so the first ones show early
 const MIN_LINE_HEIGHT = 2.1; // Keep equal to line-height in content/translations.css
@@ -33,55 +30,16 @@ const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
 const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
 const HIGHLIGHT_SELECTOR = [FAMILIAR_CLASS, UNKNOWN_CLASS, LEARNING_CLASS].map((name) => `.${name}`).join();
 const LETTER_OR_DIGIT_RE = /[\p{L}\p{N}]/u; // Separators such as "|" have neither
-const TRANSLATED_SELECTOR = [UNKNOWN_CLASS, LEARNING_CLASS].map((name) => `.${name}`).join();
 const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
 const translations = new Map<string, string>();
 const waitingLemmas = new Set<string>();
 let isFlushing = false;
-const phraseWords = new WeakMap<Node, PhraseWord>();
 let lastError: string | null = null;
 
-function translationKey(text: string): string {
-  return `${currentLanguage}:${targetLanguage}:${text}`;
-}
-
-/** The phrase that a word on the page is part of, and its place in it. */
-export function getPhraseWord(node: Node): PhraseWord | undefined {
-  return phraseWords.get(node);
-}
-
-/** Make a word on the page part of a phrase, so that the phrase is translated instead. */
-export function setPhraseWord(node: HTMLSpanElement | Text, phraseWord: PhraseWord): void {
-  const { phrase, index } = phraseWord;
-  phraseWords.set(node, phraseWord);
-  if (!(node instanceof HTMLSpanElement)) return;
-  phrase.spans[index] = node;
-  node.setAttribute(PHRASE_ATTR, '');
-  // The translation may be as wide as the phrase from here on, given as a multiple of this word
-  const rest = phrase.text.split(' ').slice(index).join(' ');
-  const width = rest.length / node.textContent!.length;
-  node.style.setProperty(PHRASE_WIDTH_PROPERTY, String(Math.max(1, width)));
-}
-
-/** The word that shows the phrase's translation: the first one that is unknown or learning. */
-function findPhraseLabel(phrase: Phrase): HTMLSpanElement | undefined {
-  const spans = phrase.spans.filter((span) => span.isConnected && span.matches(TRANSLATED_SELECTOR));
-  return spans.find((span) => span.hasAttribute(TRANSLATION_ATTR)) ?? spans[0];
-}
-
-/** Every unknown or learning word on the page with this lemma, and what to translate for it. */
-function getTranslatedSpans(lemma: string): [HTMLSpanElement, string][] {
-  const result: [HTMLSpanElement, string][] = [];
-  for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
-    for (const span of map.get(lemma) ?? []) {
-      const phrase = phraseWords.get(span)?.phrase;
-      if (!phrase) result.push([span, lemma]);
-      else if (findPhraseLabel(phrase) === span) result.push([span, phrase.text]);
-    }
-  }
-  return result;
+function translationKey(lemma: string): string {
+  return `${currentLanguage}:${targetLanguage}:${lemma}`;
 }
 
 /** The text and elements directly inside an element that hold words, so no separators or comments. */
@@ -216,13 +174,16 @@ function showTranslations(lemmas: string[]): void {
   const words: [HTMLElement, string][] = [];
   const blocks = new Map<HTMLElement, boolean>(); // whether each can show translations
   for (const lemma of lemmas) {
-    for (const [span, source] of getTranslatedSpans(lemma)) {
-      const text = translations.get(translationKey(source));
-      if (!text || !span.isConnected || span.hasAttribute(TRANSLATION_ATTR)) continue;
-      const block = findTextBlock(span);
-      if (!block) continue;
-      if (!blocks.has(block)) blocks.set(block, canShowTranslations(block));
-      if (blocks.get(block)) words.push([span, text]);
+    const text = translations.get(translationKey(lemma));
+    if (!text) continue;
+    for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
+      for (const span of map.get(lemma) ?? []) {
+        if (!span.isConnected || span.hasAttribute(TRANSLATION_ATTR)) continue;
+        const block = findTextBlock(span);
+        if (!block) continue;
+        if (!blocks.has(block)) blocks.set(block, canShowTranslations(block));
+        if (blocks.get(block)) words.push([span, text]);
+      }
     }
   }
   // Read every style before writing, so the browser recalculates them only once
@@ -235,13 +196,12 @@ function showTranslations(lemmas: string[]): void {
 }
 
 async function fetchMissing(lemmas: string[]): Promise<void> {
-  const sources = new Set(lemmas.flatMap((lemma) => getTranslatedSpans(lemma).map(([, source]) => source)));
-  const missing = [...sources].filter((source) => !translations.has(translationKey(source)));
+  const missing = lemmas.filter((lemma) => !translations.has(translationKey(lemma)));
   if (missing.length === 0 || !targetLanguage) return;
   // The languages may change while waiting, so work out the keys first
   const keys = missing.map(translationKey);
   const result = await translateWords(currentLanguage, targetLanguage, missing);
-  missing.forEach((source, i) => translations.set(keys[i], result[source]));
+  missing.forEach((lemma, i) => translations.set(keys[i], result[lemma]));
 }
 
 /** Translate and show one batch. A failure is kept for the popup, so other batches still run. */
@@ -282,17 +242,6 @@ export function queueTranslation(lemma: string): void {
   waitingLemmas.add(lemma);
   // Spans are created before they are put in the page, so wait for the caller to finish
   queueMicrotask(flushWaiting);
-}
-
-/** Move the translations of phrases from words that became familiar to the next word that needs one. */
-export function movePhraseTranslations(familiarSpans: Iterable<HTMLSpanElement>): void {
-  for (const span of familiarSpans) {
-    const phrase = phraseWords.get(span)?.phrase;
-    if (!phrase) continue;
-    span.removeAttribute(TRANSLATION_ATTR);
-    const lemma = findPhraseLabel(phrase)?.dataset.lemma;
-    if (lemma) queueTranslation(lemma);
-  }
 }
 
 /** Remove all translations and give rows their original height. */

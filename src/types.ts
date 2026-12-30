@@ -166,20 +166,6 @@ export interface KoToken {
   start: number;
 }
 
-/** Words that are translated together, such as 볼 수 있다 (can see) */
-export interface Phrase {
-  /** What to translate */
-  text: string;
-  /** The highlighted words of this phrase on the page, by their place in it, so some may be missing */
-  spans: HTMLSpanElement[];
-}
-
-/** A word's place in a phrase */
-export interface PhraseWord {
-  phrase: Phrase;
-  index: number;
-}
-
 /** Result of sentence-level lemmatization (French/Spanish/Korean word-by-word) */
 export interface LemmatizedTerm {
   /** Original text */
@@ -188,8 +174,6 @@ export interface LemmatizedTerm {
   lemma: string;
   /** Whether this is a word token (vs punctuation/whitespace) */
   isWord: boolean;
-  /** The phrase this word is part of, which all its words share */
-  phrase?: PhraseWord;
 }
 
 /** Result of English sentence-level lemmatization (compromise.js) */

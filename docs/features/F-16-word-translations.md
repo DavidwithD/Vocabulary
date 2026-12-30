@@ -28,7 +28,7 @@ The popup has a "Translate words" switch (off by default) and a "Translate into"
 
 ### Limits
 
-- Each word's base form is translated on its own, except in [Korean phrases](F-17-korean-language.md#phrases), so the meaning may not fit the sentence: "clutching a lantern" gives the clutch of a car.
+- Each word's base form is translated on its own, so the meaning may not fit the sentence: "clutching a lantern" gives the clutch of a car.
 - Chrome 138 or later on desktop is required.
 
 ## Dependencies

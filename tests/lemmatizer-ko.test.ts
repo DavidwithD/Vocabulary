@@ -12,10 +12,6 @@ function expectLemmas(cases: [string, string][]): void {
   });
 }
 
-async function getPhrases(text: string): Promise<string[]> {
-  return [...new Set((await parse(text)).flatMap((term) => term.phrase?.phrase.text ?? []))];
-}
-
 describe('Korean base forms', () => {
   describe('nouns with particles', () => {
     expectLemmas([
@@ -49,6 +45,8 @@ describe('Korean base forms', () => {
   describe('words that depend on the sentence', () => {
     expectLemmas([
       ['바다를 볼 수 있다', '바다 보다 수 있다'],
+      ['바다를 볼 수 없었다', '바다 보다 수 없다'],
+      ['바다가 보고 싶지 않다', '바다 보다 싶다 않다'],
       ['볼이 빨개졌다', '볼 빨갛다'],
       ['공짜로 산 셈이다', '공짜 사다 셈'],
       ['높은 산 뒤에', '높다 산 뒤'],
@@ -100,56 +98,4 @@ describe('Korean base forms', () => {
 
   it('finds words after an emoji', async () =>
     expect(await getLemmas('👍👍 바다를 볼 수 있다')).toEqual(['바다', '보다', '수', '있다']));
-});
-
-describe('Korean phrases', () => {
-  it.each([
-    // With a bound noun
-    ['바다를 볼 수 있다', '볼 수 있다'],
-    ['볼 수가 없었습니다', '볼 수가 없다'],
-    ['볼 수밖에 없다', '볼 수밖에 없다'],
-    ['비가 올 것 같아요', '올 것 같다'],
-    ['영화를 본 적이 있어요', '본 적이 있다'],
-    ['운전할 줄 몰라요', '운전할 줄 모르다'],
-    ['그럴 리가 없다', '그럴 리가 없다'],
-    ['공짜로 산 셈이다', '산 셈이다'],
-    ['비가 올 듯하다', '올 듯하다'],
-    ['갈 뿐이다', '갈 뿐이다'],
-    ['내일 올 거예요', '올 것이다'],
-    ['비가 온 모양이다', '온 모양이다'],
-    ['자는 척했다', '자는 척하다'],
-    ['옷을 입은 채 잤다', '입은 채'],
-    ['밥을 먹은 후에 산책했다', '먹은 후에'],
-    ['비가 오기 때문에 집에 있었다', '오기 때문에'],
-    // Two verbs
-    ['한국 음식을 먹고 싶어요', '먹고 싶다'],
-    ['빵을 다 먹고 말았다', '먹고 말다'],
-    ['가끔 가곤 했다', '가곤 하다'],
-    ['지금 가야 합니다', '가야 한다'],
-    ['거기 가지 마세요', '가지 마'],
-    ['진실을 밝히고자 한다', '밝히고자 하다'],
-    ['저를 도와 주세요', '도와 주다'],
-    ['의자에 앉아 있어요', '앉아 있다'],
-    ['이 약을 먹으면 안 됩니다', '먹으면 안 되다'],
-    // A particle and a verb
-    ['역사에 대해 이야기했다', '역사에 대해'],
-    ['프랑스에 비해 작다', '프랑스에 비해'],
-    ['건강을 위해 운동한다', '건강을 위해'],
-    ['얼굴뿐만 아니라 마음도', '얼굴뿐만 아니라'],
-    // One word
-    ['한국어를 배우고자 왔다', '배우고자'],
-    ['물 쓰듯 쓴다', '쓰듯'],
-    ['먹느라고 늦었다', '먹느라고'],
-    ['집에 가자마자 잤다', '가자마자'],
-    ['가기는커녕 못 봤다', '가기는커녕'],
-    // One phrase that runs into the next
-    ['가고 싶지 않아요', '가고 싶지 않다'],
-    ['먹어 보고 싶어요', '먹어 보고 싶다'],
-    ['하지 않을 수 없다', '하지 않을 수 없다'],
-  ])('%s has %s', async (text, phrase) => expect(await getPhrases(text)).toEqual([phrase]));
-
-  it.each([
-    '볼, 수 있다', '글씨를 크게 보다', '바다 보러 가자', '따뜻한 차 주세요', '다른 것 주세요',
-    '책이 있다', '높은 산 뒤에', '의사인 이상복 씨', '방학 때', '여러 가지 음식',
-  ])('%s has none', async (text) => expect(await getPhrases(text)).toEqual([]));
 });

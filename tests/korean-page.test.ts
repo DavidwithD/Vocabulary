@@ -3,7 +3,6 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { analyzeKorean } from '../src/worker-client';
 import { highlightWords, removeHighlights } from '../src/content/highlighter';
 import { pageUnfamiliarLemmas, setCommonWords, setCurrentLanguage } from '../src/content/state';
-import { getPhraseWord } from '../src/content/translations';
 import { analyze, wordData } from './korean-parser';
 
 vi.mock('../src/worker-client', () => ({ analyzeKorean: vi.fn(), translateWords: vi.fn() }));
@@ -57,10 +56,9 @@ describe('Korean words right after an element', () => {
 });
 
 describe('Korean highlighting', () => {
-  it('gives the words of a phrase the same phrase', async () => {
-    showPage('<p>볼 수 있다</p>');
-    await vi.waitFor(() => expect(getSpans()).toHaveLength(3));
-    expect(getSpans().map((span) => getPhraseWord(span)?.phrase.text)).toEqual(Array(3).fill('볼 수 있다'));
+  it('gives every form of a word the same base form', async () => {
+    showPage('<p>볼 수 있다</p><p>볼 수 없다</p><p>보고 싶다</p><p>보지 않다</p>');
+    await vi.waitFor(() => expect(pageUnfamiliarLemmas.get('보다')?.size).toBe(4));
   });
 
   it('asks once more if the service worker stopped', async () => {

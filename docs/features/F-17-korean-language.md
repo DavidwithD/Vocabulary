@@ -22,18 +22,7 @@ The service worker splits the text into stems, particles and endings with `garu-
 
 The sentence decides between words that look the same: 볼 is 볼 (cheek), but 보다 (see) in 볼 수 있다.
 
-### Phrases
-
-Common grammar phrases get one translation instead of one per word, because their words mean something else together:
-
-- A verb and a bound noun: -(으)ㄹ 수 있다, -(으)ㄴ 적이 있다, -는 것 같다, -(으)ㄴ 셈이다, -(으)ㄹ 듯하다, -(으)ㄴ 채
-- Two verbs: -고 싶다, -지 않다, -아/어야 하다, -고자 하다, -고 말다, -아/어 보다
-- A particle and a verb: 에 대해, 에 비해, 을 통해, 로 인해
-- One word, where the ending adds a meaning: -고자, -듯이, -느라고, -자마자, -(으)ㄹ수록
-
-`src/content/phrases-ko.ts` has all patterns. Phrases that follow each other count as one, so 가고 싶지 않다 keeps its negation.
-
-The translation starts above the phrase's first unknown or learning word. The words are still highlighted, clicked and saved one by one.
+Every form of a word gets the translation of its base form: 볼 수 있다, 볼 수 없다 and 보고 싶다 all show the one for 보다. The translation is there to recognize the word; what the grammar around it means is left to the reader.
 
 ### Backups
 
@@ -44,8 +33,6 @@ Backups made before Korean was added have no Korean list and can still be import
 - Some verbs share a form, and the analyzer often picks the same one: 물었다 is always 묻다 (ask), also for 물다 (bite). 들어요 is read as 듣다 (hear) only after nouns such as 음악.
 - A listed noun without a particle may be taken for another word when it looks like one: 화가 (painter) is read as 화 (anger) with a particle in 유명한 화가, and 사고 (accident) as 사다 (buy) in 교통 사고.
 - A noun right before a grammar word may be taken for a verb: 볼 in 볼 수술 (cheek surgery).
-- Phrases aren't found when they are written without spaces (볼수있다) or when part of them is in another element, such as a link.
-- The translation of a phrase that wraps onto the next line may stick out into the margin.
 - Compound nouns written without spaces count as one word.
 
 ## Dependencies

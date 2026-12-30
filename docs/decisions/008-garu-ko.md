@@ -16,12 +16,12 @@ Share of words with the right base form, on the test sets of the UD Korean treeb
 |---|---|---|---|
 | Generated stems, with the next word | 92.9% | 94.0% | No dependency |
 | `garu-ko`, with our rules on top | 95.7% | 96.8% | About 2 MB, WebAssembly |
-| `oktjs` | 89.2% | 89.4% | Plain JavaScript; doesn't return endings, so phrases can't be found |
+| `oktjs` | 89.2% | 89.4% | Plain JavaScript |
 | `kiwi-nlp` | – | – | Not tested: the base model is a 98 MB download |
 
 ## Decision
 
-Run `garu-ko` in the service worker, so all tabs share one model. The page turns its output into words (`src/content/lemmatizer-ko.ts`) and phrases (`src/content/phrases-ko.ts`).
+Run `garu-ko` in the service worker, so all tabs share one model. The page turns its output into the base form of each word (`src/content/lemmatizer-ko.ts`).
 
 ## Consequences
 
