@@ -162,15 +162,13 @@ function addCommonWordAsLearning(e: MouseEvent): void {
   const textNode = findTextNodeAt(e.target as Element, e.clientX, e.clientY);
   if (!textNode || !/^\p{L}+$/u.test(textNode.data)) return;
 
-  // Text we never processed (e.g. inside an editor) carries no lemma
+  // Untracked text is not a word to learn: e.g. inside an editor, or the "l" of "l'homme"
   const lemma = (textNode as any).lemma;
-  if (!lemma) return;
+  const textNodes = pageCommonLemmas.get(lemma);
+  if (!textNodes?.has(textNode)) return;
 
   window.getSelection()?.removeAllRanges();
   saveWord(lemma, 'learning', learningWordSet);
-
-  const textNodes = pageCommonLemmas.get(lemma);
-  if (!textNodes) return;
 
   let learningSet = pageLearningLemmas.get(lemma);
   if (!learningSet) {

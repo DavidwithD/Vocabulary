@@ -77,4 +77,14 @@ describe('double-clicking a common word', () => {
     expect(changeWord).not.toHaveBeenCalled();
     expect(paragraph.querySelector('span')).toBeNull();
   });
+
+  it("ignores text the highlighter skipped, such as the l of l'homme", () => {
+    const paragraph = openPage(['l', "'", 'homme']);
+    pageCommonLemmas.delete('l');
+
+    doubleClick(paragraph, 5);
+
+    expect(changeWord).not.toHaveBeenCalled();
+    expect(learningWordSet.size).toBe(0);
+  });
 });
