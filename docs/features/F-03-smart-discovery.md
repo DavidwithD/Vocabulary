@@ -106,7 +106,8 @@ Word objects include a `status` field:
 - Replaces the old "Are you familiar?" Yes/No popup with a direct action
 
 **Double-click common word → add to learning:**
-- Uses `window.getSelection()` since common words have no span wrapper
+- Finds the word's text node under the mouse, since common words have no span wrapper
+- Doesn't use the text selection, so it also works on pages that block selecting (`user-select: none`)
 - Allows adding any word (even common ones) if the user wants to study it
 
 ### 4. Color Scheme (unchanged)
