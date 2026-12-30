@@ -3,7 +3,14 @@
 // ============================================================
 
 import { translateWords } from '../worker-client';
-import { currentLanguage, pageLearningLemmas, pageUnfamiliarLemmas } from './state';
+import {
+  FAMILIAR_CLASS,
+  LEARNING_CLASS,
+  UNKNOWN_CLASS,
+  currentLanguage,
+  pageLearningLemmas,
+  pageUnfamiliarLemmas,
+} from './state';
 
 // Drawn by content/translations.css, so the page's own text stays unchanged
 const TRANSLATION_ATTR = 'data-vocab-translation';
@@ -21,6 +28,8 @@ const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-c
 const ITEM_CONTAINER_RE = /flex|grid/;
 const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
 const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
+const HIGHLIGHT_SELECTOR = [FAMILIAR_CLASS, UNKNOWN_CLASS, LEARNING_CLASS].map((name) => `.${name}`).join();
+const LETTER_OR_DIGIT_RE = /[\p{L}\p{N}]/u; // Separators such as "|" have neither
 const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
@@ -33,33 +42,59 @@ function translationKey(lemma: string): string {
   return `${currentLanguage}:${targetLanguage}:${lemma}`;
 }
 
+/** The text and elements directly inside an element that hold words, so no separators or comments. */
+function getContentNodes(el: Element): Node[] {
+  return [...el.childNodes].filter(
+    (node) =>
+      (node instanceof Element || node.nodeType === Node.TEXT_NODE) &&
+      LETTER_OR_DIGIT_RE.test(node.textContent ?? '')
+  );
+}
+
+/** Whether a node is running text. Highlighting has already wrapped most words in spans. */
+function isPlainText(node: Node): boolean {
+  return !(node instanceof Element) || node.matches(HIGHLIGHT_SELECTOR);
+}
+
+/** Whether a node is an inline-block, or inline elements around nothing but one. */
+function isWrappedInlineBlock(node: Node): boolean {
+  if (!(node instanceof Element)) return false;
+  const { display } = getComputedStyle(node);
+  if (display !== 'inline') return display === 'inline-block';
+  const content = getContentNodes(node);
+  return content.length === 1 && isWrappedInlineBlock(content[0]);
+}
+
 /** Whether an inline-block looks like a button, badge or menu item rather than running text. */
 function isInlineControl(el: HTMLElement): boolean {
-  if (parseFloat(getComputedStyle(el).paddingTop) > 0) return true;
-  const siblings = [...(el.parentElement?.childNodes ?? [])].filter(
-    (node) => node !== el && node.textContent?.trim()
-  );
+  // The first-row padding is ours, and only added to text
+  if (!el.hasAttribute(FIRST_ROW_ATTR) && parseFloat(getComputedStyle(el).paddingTop) > 0) return true;
+  let item: Element = el;
+  let parent = el.parentElement;
+  while (parent && getComputedStyle(parent).display === 'inline' && getContentNodes(parent).length === 1) {
+    item = parent;
+    parent = parent.parentElement;
+  }
+  if (!parent) return false;
+  const siblings = getContentNodes(parent).filter((node) => node !== item);
   // Beside plain text it is part of a sentence, such as a marked keyword
-  if (siblings.some((node) => node.nodeType === Node.TEXT_NODE)) return false;
-  return siblings.some(
-    (node) => node instanceof Element && getComputedStyle(node).display === 'inline-block'
-  );
+  return !siblings.some(isPlainText) && siblings.some(isWrappedInlineBlock);
 }
 
 /** Find the block that lays out this word's row, or null if it is inside a tight element. */
 function findTextBlock(span: HTMLElement): HTMLElement | null {
   if (span.closest(TIGHT_SELECTOR)) return null;
-  let outerInlineBlock: HTMLElement | null = null;
+  let innerInlineBlock: HTMLElement | null = null;
   let block = span.parentElement;
   for (; block; block = block.parentElement) {
     const { display } = getComputedStyle(block);
     if (display === 'inline-block') {
+      // Some sites wrap whole paragraphs in inline-blocks, and marked words in more of them
       if (isInlineControl(block)) return null;
-      outerInlineBlock = block;
+      innerInlineBlock ??= block;
     } else if (display !== 'inline') break;
   }
-  // Some sites wrap whole paragraphs in inline-blocks, and marked words in more of them
-  return outerInlineBlock ?? block;
+  return innerInlineBlock ?? block;
 }
 
 function isLineClamped(block: HTMLElement): boolean {
@@ -95,14 +130,22 @@ function isStackedProse(block: HTMLElement): boolean {
   return hasStackedItem;
 }
 
-function canShowTranslations(block: HTMLElement): boolean {
-  const { display, textOverflow } = getComputedStyle(block);
-  if (!TEXT_BLOCK_DISPLAYS.has(display) || textOverflow === 'ellipsis') return false;
-  const parent = block.parentElement;
-  if (parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display) && !isStackedProse(block)) {
-    return false;
+/** Whether the block, or one that an inline-block sits in, is truncated or a flex or grid item. */
+function isInTightRow(block: HTMLElement): boolean {
+  for (let el: HTMLElement | null = block; el; el = el.parentElement) {
+    const { display, textOverflow } = getComputedStyle(el);
+    if (display === 'inline') continue;
+    if (textOverflow === 'ellipsis') return true;
+    if (display === 'inline-block') continue;
+    const parent = el.parentElement;
+    return !!parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display) && !isStackedProse(el);
   }
-  if (isLineClamped(block)) return false;
+  return false;
+}
+
+function canShowTranslations(block: HTMLElement): boolean {
+  if (!TEXT_BLOCK_DISPLAYS.has(getComputedStyle(block).display)) return false;
+  if (isInTightRow(block) || isLineClamped(block)) return false;
   return !needsTallerRows(block) || !hasNestedText(block);
 }
 

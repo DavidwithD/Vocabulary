@@ -12,7 +12,7 @@ const translateAll = async (_lang: string, target: string, words: string[]) =>
 function stubComputedStyle(): void {
   const original = window.getComputedStyle.bind(window);
   vi.stubGlobal('getComputedStyle', (el: HTMLElement) => {
-    const { display, textOverflow, lineHeight, fontSize, paddingTop, position } = original(el);
+    const { display, textOverflow, lineHeight, fontSize, paddingTop, position, overflowY } = original(el);
     return {
       display: display || 'inline',
       textOverflow,
@@ -20,7 +20,7 @@ function stubComputedStyle(): void {
       fontSize,
       paddingTop: paddingTop || '0px',
       position,
-      overflowY: 'visible',
+      overflowY: overflowY || 'visible',
       webkitLineClamp: el.getAttribute('style')?.match(/-webkit-line-clamp:(\d+)/)?.[1] ?? 'none',
     };
   });
@@ -152,6 +152,26 @@ describe('blocks without room for translations', () => {
       'inline-blocks in a row, such as tabs',
       '<div><a style="display:inline-block"><i>cat</i></a> <a style="display:inline-block">dog</a></div>',
     ],
+    [
+      'inline-blocks with separators between them',
+      '<div><a style="display:inline-block"><i>cat</i></a> | <a style="display:inline-block">dog</a></div>',
+    ],
+    [
+      'inline-blocks in a row that each have an inline wrapper',
+      '<div><span><a style="display:inline-block"><i>cat</i></a></span><span><a style="display:inline-block">dog</a></span></div>',
+    ],
+    [
+      'an inline-block in a flex item',
+      '<ul style="display:flex"><li><a style="display:inline-block"><i>cat</i></a></li></ul>',
+    ],
+    [
+      'an inline-block in a truncated block',
+      '<div style="text-overflow:ellipsis"><span style="display:inline-block"><i>cat</i></span></div>',
+    ],
+    [
+      'a truncated inline-block in another',
+      '<div><span style="display:inline-block"><span style="display:inline-block;text-overflow:ellipsis"><i>cat</i></span></span></div>',
+    ],
     ['a menu', '<nav><p><i>cat</i></p></nav>'],
   ])('skips %s', async (_name, html) => {
     expect(await translatePage(html)).toEqual([]);
@@ -186,6 +206,10 @@ describe('blocks without room for translations', () => {
       'marked words in a sentence',
       '<p><span style="display:inline-block"><i>cat</i></span> and <span style="display:inline-block">dog</span></p>',
     ],
+    [
+      'marked words in a sentence of highlighted words',
+      '<p><span style="display:inline-block"><i>cat</i></span> <span class="vocab-builder-word">and</span> <span style="display:inline-block">dog</span></p>',
+    ],
     ['text next to an empty block', '<p><i>cat</i><span style="display:block"></span></p>'],
     [
       'text next to a nested block when rows are already tall',
@@ -193,5 +217,21 @@ describe('blocks without room for translations', () => {
     ],
   ])('translates %s', async (_name, html) => {
     expect(await translatePage(html)).toEqual(['de-cat']);
+  });
+
+  it('makes the rows of the innermost inline-block taller', async () => {
+    await translatePage(
+      '<div><span style="display:inline-block"><span id="inner" style="display:inline-block;line-height:10px"><i>cat</i></span></span></div>'
+    );
+    expect(document.getElementById('inner')!.hasAttribute('data-vocab-rows')).toBe(true);
+  });
+
+  it('translates later batches after adding room above the first row', async () => {
+    const style = '<style>[data-vocab-first-row] { padding-top: 8px }</style>';
+    const text = longText(2).replace('<p>', '<p style="display:inline-block;overflow-y:hidden;font-size:16px">');
+    const { setTargetLanguage } = await openPage(`${style}<div>${text}</div>`);
+    setTargetLanguage('de');
+    await vi.waitFor(() => expect(shownTranslations()).toHaveLength(100));
+    expect(document.querySelectorAll('[data-vocab-first-row]')).toHaveLength(1);
   });
 });
