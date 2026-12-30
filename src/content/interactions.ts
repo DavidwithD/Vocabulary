@@ -140,22 +140,33 @@ function demoteToLearning(lemma: string): void {
 }
 
 /**
- * Handle double-click on a common word (plain text).
- * Validates the selection, then replaces all matching text nodes with learning spans.
+ * Find the text node drawn at a point, among the direct children of `parent`.
+ * Doesn't use the selection, which is empty on pages that set `user-select: none`.
  */
-function addCommonWordAsLearning(): void {
-  const selection = window.getSelection();
-  const selectedText = selection?.toString().trim();
-  const textNode = selection?.anchorNode;
+function findTextNodeAt(parent: Element, x: number, y: number): Text | undefined {
+  const range = document.createRange();
+  return [...parent.childNodes].find((node): node is Text => {
+    if (node.nodeType !== Node.TEXT_NODE) return false;
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].some(
+      ({ left, right, top, bottom }) => x >= left && x < right && y >= top && y < bottom
+    );
+  });
+}
 
-  if (!selectedText || !/^\p{L}+$/u.test(selectedText) ||
-      textNode?.nodeType !== Node.TEXT_NODE) return;
+/**
+ * Handle double-click on a common word (plain text).
+ * Finds the word under the mouse, then replaces all matching text nodes with learning spans.
+ */
+function addCommonWordAsLearning(e: MouseEvent): void {
+  const textNode = findTextNodeAt(e.target as Element, e.clientX, e.clientY);
+  if (!textNode || !/^\p{L}+$/u.test(textNode.data)) return;
 
   // Text we never processed (e.g. inside an editor) carries no lemma
   const lemma = (textNode as any).lemma;
   if (!lemma) return;
 
-  selection?.removeAllRanges();
+  window.getSelection()?.removeAllRanges();
   saveWord(lemma, 'learning', learningWordSet);
 
   const textNodes = pageCommonLemmas.get(lemma);
@@ -221,7 +232,7 @@ document.addEventListener('dblclick', (e: MouseEvent) => {
     // Do nothing
   } 
   else {
-    addCommonWordAsLearning();
+    addCommonWordAsLearning(e);
   }
 });
 
