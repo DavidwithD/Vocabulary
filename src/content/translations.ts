@@ -17,7 +17,7 @@ const FIRST_ROW_ROOM = 0.5; // In em; keep equal to padding-top in content/trans
 // Taller rows would break these
 const TIGHT_SELECTOR =
   'nav, button, label, pre, code, [role="navigation"], [role="button"], [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"]';
-const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell']);
+const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell', 'inline-block']);
 const ITEM_CONTAINER_RE = /flex|grid/;
 const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
 const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
@@ -33,12 +33,33 @@ function translationKey(lemma: string): string {
   return `${currentLanguage}:${targetLanguage}:${lemma}`;
 }
 
+/** Whether an inline-block looks like a button, badge or menu item rather than running text. */
+function isInlineControl(el: HTMLElement): boolean {
+  if (parseFloat(getComputedStyle(el).paddingTop) > 0) return true;
+  const siblings = [...(el.parentElement?.childNodes ?? [])].filter(
+    (node) => node !== el && node.textContent?.trim()
+  );
+  // Beside plain text it is part of a sentence, such as a marked keyword
+  if (siblings.some((node) => node.nodeType === Node.TEXT_NODE)) return false;
+  return siblings.some(
+    (node) => node instanceof Element && getComputedStyle(node).display === 'inline-block'
+  );
+}
+
 /** Find the block that lays out this word's row, or null if it is inside a tight element. */
 function findTextBlock(span: HTMLElement): HTMLElement | null {
   if (span.closest(TIGHT_SELECTOR)) return null;
+  let outerInlineBlock: HTMLElement | null = null;
   let block = span.parentElement;
-  while (block && getComputedStyle(block).display === 'inline') block = block.parentElement;
-  return block;
+  for (; block; block = block.parentElement) {
+    const { display } = getComputedStyle(block);
+    if (display === 'inline-block') {
+      if (isInlineControl(block)) return null;
+      outerInlineBlock = block;
+    } else if (display !== 'inline') break;
+  }
+  // Some sites wrap whole paragraphs in inline-blocks, and marked words in more of them
+  return outerInlineBlock ?? block;
 }
 
 function isLineClamped(block: HTMLElement): boolean {

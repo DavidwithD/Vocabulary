@@ -144,6 +144,14 @@ describe('blocks without room for translations', () => {
     ],
     ['a clamped block', '<p style="-webkit-line-clamp:2"><i>cat</i></p>'],
     ['a paragraph in a clamped block', '<div style="-webkit-line-clamp:2"><p><i>cat</i></p></div>'],
+    [
+      'a padded inline-block, such as a link styled as a button',
+      '<div><a style="display:inline-block;padding-top:8px"><i>cat</i></a></div>',
+    ],
+    [
+      'inline-blocks in a row, such as tabs',
+      '<div><a style="display:inline-block"><i>cat</i></a> <a style="display:inline-block">dog</a></div>',
+    ],
     ['a menu', '<nav><p><i>cat</i></p></nav>'],
   ])('skips %s', async (_name, html) => {
     expect(await translatePage(html)).toEqual([]);
@@ -164,6 +172,19 @@ describe('blocks without room for translations', () => {
     [
       'a stacked paragraph under an overlay',
       '<div style="display:grid"><h2 data-box="0 20">dog</h2><p data-box="20 40"><i>cat</i></p><div style="position:absolute" data-box="0 40"></div></div>',
+    ],
+    ['a paragraph in an inline-block', '<div><span style="display:inline-block"><i>cat</i> dog</span></div>'],
+    [
+      'an inline-block below a nested block',
+      '<div><div>dog</div><span style="display:inline-block"><i>cat</i></span></div>',
+    ],
+    [
+      'a heading in nested inline-blocks',
+      '<div><b><span style="display:inline-block"><span style="display:inline-block"><i>cat</i></span></span></b></div>',
+    ],
+    [
+      'marked words in a sentence',
+      '<p><span style="display:inline-block"><i>cat</i></span> and <span style="display:inline-block">dog</span></p>',
     ],
     ['text next to an empty block', '<p><i>cat</i><span style="display:block"></span></p>'],
     [
