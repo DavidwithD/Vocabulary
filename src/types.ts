@@ -116,15 +116,21 @@ export interface TranslateWordsRequest {
   words: string[];
 }
 
+export interface AnalyzeKoreanRequest {
+  type: 'analyzeKorean';
+  texts: string[];
+}
+
 /** Messages handled by the background service worker */
 export type WorkerRequest =
   | ChangeWordRequest
   | ExportBackupRequest
   | ImportBackupRequest
-  | TranslateWordsRequest;
+  | TranslateWordsRequest
+  | AnalyzeKoreanRequest;
 
-/** What a request can return: an import summary, or translations by word */
-export type WorkerResult = ImportSummary | Record<string, string>;
+/** What a request can return: an import summary, translations by word, or analyzed texts */
+export type WorkerResult = ImportSummary | Record<string, string> | KoToken[][];
 
 /** Errors don't survive message passing, so the worker replies with an envelope */
 export type WorkerReply =
@@ -151,6 +157,23 @@ export interface StorageDataWithCache extends StorageData {
   lemmaCache_en?: LemmaCacheData;
 }
 
+/** A Korean stem, particle or ending, as the analyzer in the service worker returns it */
+export interface KoToken {
+  text: string;
+  /** Tag of the Sejong tag set, such as NNG for a noun */
+  pos: string;
+  /** Where the space-separated word it belongs to starts, in Unicode characters */
+  start: number;
+}
+
+/** Words that are translated together, such as 볼 수 있다 (can see) */
+export interface Phrase {
+  /** What to translate */
+  text: string;
+  /** The highlighted words of this phrase on the page */
+  spans: HTMLSpanElement[];
+}
+
 /** Result of sentence-level lemmatization (French/Spanish/Korean word-by-word) */
 export interface LemmatizedTerm {
   /** Original text */
@@ -159,6 +182,8 @@ export interface LemmatizedTerm {
   lemma: string;
   /** Whether this is a word token (vs punctuation/whitespace) */
   isWord: boolean;
+  /** The phrase this word is part of, shared by all its words */
+  phrase?: Phrase;
 }
 
 /** Result of English sentence-level lemmatization (compromise.js) */

@@ -20,8 +20,9 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **lemmatizer-whitespace.test.ts** — Whitespace and punctuation preservation
   - Verifies `pre + text + post` reconstructs the original input
   - Covers punctuation, spacing variations, quotes, contractions
-- **lemmatizer-ko.test.ts** — Korean particles, verb endings, irregular stems and unlisted words
-- **korean-word-list.test.ts** — Korean base forms with the full word list, and particles left over after links and quotes
+- **lemmatizer-ko.test.ts** — Korean base forms and phrases, with the real analyzer and word list
+- **korean-page.test.ts** — Highlighting Korean pages: particles left over after links and quotes, and slow or failed analysis
+- **korean-parser.ts** — Not a test: loads the analyzer and word list for the two above
 - **word-list.test.ts** — Word status changes and merging
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time

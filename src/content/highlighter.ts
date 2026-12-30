@@ -15,11 +15,16 @@ import {
   pageFamiliarLemmas,
   pageCommonLemmas,
 } from './state';
-import { lemmatizeSentence } from './lemmatizer';
-import { queueTranslation, removeTranslations } from './translations';
+import { analyzeKorean } from '../worker-client';
+import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
+import { hasKorean, withWordStart } from './lemmatizer-ko';
+import { queueTranslation, removeTranslations, setPhrase } from './translations';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
+
+// Goes up when highlights are removed, so that highlighting still under way stops
+let highlightRun = 0;
 
 // Unicode-aware word detection: matches letters including accented characters
 const WORD_CHAR_RE = /\p{L}/u;
@@ -47,6 +52,7 @@ function shouldSkipWord(word: string): boolean {
  * Remove all previously applied highlights, restoring original text nodes.
  */
 export function removeHighlights(root: Element | Document): void {
+  highlightRun++;
   const vocab = root.querySelectorAll('.' + FAMILIAR_CLASS);
   const unknown = root.querySelectorAll('.' + UNKNOWN_CLASS);
   const learning = root.querySelectorAll('.' + LEARNING_CLASS);
@@ -325,26 +331,44 @@ function buildFragmentFromTerms(
         continue;
       }
 
-      fragment.appendChild(createNodeByLemma(term.text, term.lemma));
+      const node = createNodeByLemma(term.text, term.lemma);
+      if (term.phrase) setPhrase(node, term.phrase);
+      fragment.appendChild(node);
     }
   }
 
   return fragment;
 }
 
-/**
- * Process a single text node using sentence-level POS tagging.
- * Splits into tokens with context-aware lemmatization, then classifies and wraps in spans.
- */
-function processTextNode(textNode: Text): void {
-  const text = textNode.textContent;
-  if (!text?.trim()) return;
+/** Replace a text node with its words, classified and wrapped in spans. */
+function replaceTextNode(textNode: Text, terms: LemmatizedTerm[] | LemmaMatrixTerm[]): void {
+  textNode.parentNode?.replaceChild(buildFragmentFromTerms(terms), textNode);
+}
 
-  const terms = lemmatizeSentence(text, textNode.previousSibling?.textContent ?? '');
+/** Process text nodes of a language that is lemmatized on the page. */
+function processTextNodes(textNodes: Text[]): void {
+  for (const textNode of textNodes) {
+    // Node may have been detached by a previous chunk — skip if so
+    if (!textNode.parentNode || !textNode.data.trim()) continue;
+    replaceTextNode(textNode, lemmatizeSentence(textNode.data));
+  }
+}
 
-  const fragment = buildFragmentFromTerms(terms);
+/** Process Korean text nodes, which the service worker analyzes first. */
+async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<void> {
+  const items = textNodes
+    .filter((node) => node.parentNode && hasKorean(node.data))
+    .map((node) => ({ node, text: node.data, before: node.previousSibling?.textContent ?? '' }));
+  if (items.length === 0) return;
 
-  textNode.parentNode?.replaceChild(fragment, textNode);
+  const texts = items.map(({ text, before }) => withWordStart(text, before));
+  // Try twice, since Chrome may stop the service worker during a request
+  const analyses = await analyzeKorean(texts).catch(() => analyzeKorean(texts));
+  if (run !== highlightRun) return;
+  items.forEach(({ node, text, before }, i) => {
+    // The page may have changed the text in the meantime
+    if (node.parentNode && node.data === text) replaceTextNode(node, lemmatizeKo(text, before, analyses[i]));
+  });
 }
 
 /**
@@ -355,16 +379,14 @@ export function highlightWords(root: Element | Document): void {
   const textNodes = collectTextNodes(root);
   if (textNodes.length === 0) return;
 
+  const run = highlightRun;
   let i = 0;
-  function processChunk(): void {
-    const end = Math.min(i + CHUNK_SIZE, textNodes.length);
-    while (i < end) {
-      // Node may have been detached by a previous chunk — skip if so
-      if (textNodes[i].parentNode) {
-        processTextNode(textNodes[i]);
-      }
-      i++;
-    }
+  async function processChunk(): Promise<void> {
+    if (run !== highlightRun) return;
+    const chunk = textNodes.slice(i, i + CHUNK_SIZE);
+    i += CHUNK_SIZE;
+    if (currentLanguage === 'ko') await processKoreanTextNodes(chunk, run);
+    else processTextNodes(chunk);
     if (i < textNodes.length) {
       requestAnimationFrame(processChunk);
     }

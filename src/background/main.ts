@@ -14,6 +14,7 @@ import * as store from '../storage/store';
 import { getEvents, putEvents } from '../storage/history';
 import { createBackup, isBackupDue, isEmpty, LANGUAGES, parseBackup } from './backup';
 import { downloadJson, onDownloadSaved } from './download';
+import { analyzeKorean } from './korean';
 import { createQueue } from './queue';
 import { translateWords } from './translate';
 import { getStatus, mergeWords, missingFromHistory, withStatus } from './word-list';
@@ -106,6 +107,8 @@ function handleRequest(request: WorkerRequest): Promise<WorkerResult | void> {
       return enqueueWrite(() => importBackup(request.text));
     case 'translateWords':
       return translateWords(request.lang, request.target, request.words);
+    case 'analyzeKorean':
+      return analyzeKorean(request.texts);
   }
 }
 

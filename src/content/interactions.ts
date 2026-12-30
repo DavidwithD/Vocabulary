@@ -34,7 +34,7 @@ import {
   refreshHighlighting,
   createWordSpan,
 } from './highlighter';
-import { getTranslationError, queueTranslation, setTargetLanguage } from './translations';
+import { getPhrase, getTranslationError, queueTranslation, setPhrase, setTargetLanguage } from './translations';
 
 // Changes shown on this page that the service worker hasn't confirmed yet
 let pendingChanges = 0;
@@ -179,6 +179,8 @@ function addCommonWordAsLearning(e: MouseEvent): void {
   for (const node of textNodes) {
     if (!node.parentNode) continue;
     const span = createWordSpan(node.textContent || '', lemma, 'learning');
+    const phrase = getPhrase(node);
+    if (phrase) setPhrase(span, phrase);
     node.parentNode.replaceChild(span, node);
     learningSet.add(span);
   }

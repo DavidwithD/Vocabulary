@@ -2,7 +2,7 @@
 
 ## Status
 
-`accepted` — 2026-12-29
+`superseded` by [ADR-008](008-garu-ko.md) — 2026-12-29
 
 ## Context
 
