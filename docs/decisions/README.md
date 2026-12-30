@@ -10,7 +10,8 @@
 | [004](004-lemma-matrix.md) | Replace token-alignment with lemmaMatrix | 2026-03-17 | `accepted` |
 | [005](005-indexeddb-history.md) | IndexedDB history written by a service worker | 2026-12-29 | `accepted` |
 | [006](006-built-in-translator.md) | Translate with Chrome's built-in Translator in the service worker | 2026-12-29 | `accepted` |
-| [007](007-korean-lemmatizer.md) | Match Korean words against generated stems | 2026-12-29 | `accepted` |
+| [007](007-korean-lemmatizer.md) | Match Korean words against generated stems | 2026-12-29 | `superseded` |
+| [008](008-garu-ko.md) | Analyze Korean with garu-ko in the service worker | 2026-12-30 | `accepted` |
 
 <!-- Add new decisions here -->
 

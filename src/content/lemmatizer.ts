@@ -1,12 +1,12 @@
 // ============================================================
-// Lemmatization — dispatches to English (compromise.js) or French/Spanish/Korean (rule-based)
+// Lemmatization — dispatches to English (compromise.js) or French/Spanish (rule-based), or Korean (analyzed in the service worker)
 // ============================================================
 
-import type { CoarsePOS, LemmatizedTerm, LemmaMatrixTerm } from '../types';
+import type { CoarsePOS, KoToken, LemmatizedTerm, LemmaMatrixTerm } from '../types';
 import { currentLanguage } from './state';
 import { lemmatizeFr } from './lemmatizer-fr';
 import { lemmatizeEs } from './lemmatizer-es';
-import { createKoLemmatizer, isNounSuffix } from './lemmatizer-ko';
+import { createKoParser } from './lemmatizer-ko';
 import nlp from 'compromise';
 
 /**
@@ -104,64 +104,35 @@ export function lemmatizeEn(text: string): LemmaMatrixTerm[] {
   return result
 }
 
-let lemmatizeKo: ((word: string) => string) | undefined;
+let koParser: ReturnType<typeof createKoParser> | undefined;
 
-/** Get the lemmatizer for French, Spanish or Korean. */
-function getWordLemmatizer(): (word: string) => string {
-  if (currentLanguage === 'fr') return lemmatizeFr;
-  if (currentLanguage === 'es') return lemmatizeEs;
+/** Turn a Korean text and its analysis into terms. */
+export function lemmatizeKo(text: string, before: string, tokens: KoToken[]): LemmatizedTerm[] {
   // Built on first use, so pages in other languages don't pay for it
-  return (lemmatizeKo ??= createKoLemmatizer(Object.values(CEFR_WORDS_KO).flat()));
-}
-
-// Ends in a letter or digit, then any closing marks: 서울, '학교', 서울(Seoul), 5%
-const ENDS_IN_TEXT_RE = /[\p{L}\p{N}]["'”’)\]}」』》〉%]*$/u;
-const ENDS_IN_NUMBER_RE = /\p{N}$/u;
-const KO_COUNTERS = new Set(['일', '인', '도', '만', '과']); // Words of their own after a number: 3일
-
-/** Whether a Korean token only continues the text before it, as in <a>서울</a>을. */
-function isDetachedSuffix(token: string, before: string): boolean {
-  if (currentLanguage !== 'ko' || !ENDS_IN_TEXT_RE.test(before)) return false;
-  if (ENDS_IN_NUMBER_RE.test(before) && KO_COUNTERS.has(token)) return false;
-  return isNounSuffix(token);
+  koParser ??= createKoParser(Object.values(CEFR_WORDS_KO).flat());
+  return koParser(text, before, tokens);
 }
 
 /**
  * Lemmatize a sentence dispatching to the correct language handler.
  * For English, uses lemmaMatrix (better accuracy with pre/post preservation).
- * For French/Spanish/Korean, falls back to word-by-word processing (no POS context).
- * 
- * `before` is the text right before this one on the page, e.g. of a link.
+ * For French/Spanish, falls back to word-by-word processing (no POS context).
+ * Korean is analyzed in the service worker first; see lemmatizeKo.
  *
  * Note: Return type varies by language:
  * - English: { text, lemma, pre, post }[]
- * - French/Spanish/Korean: { text, lemma, pos, isWord }[]
+ * - French/Spanish: { text, lemma, isWord }[]
  */
-export function lemmatizeSentence(
-  text: string,
-  before = ''
-): LemmatizedTerm[] | LemmaMatrixTerm[] {
+export function lemmatizeSentence(text: string): LemmatizedTerm[] | LemmaMatrixTerm[] {
   if (currentLanguage === 'en') {
     return lemmatizeEn(text);
   }
 
-  // Fallback for French/Spanish/Korean: word-by-word with their rule-based lemmatizers
+  // Fallback for French/Spanish: word-by-word with their rule-based lemmatizers
   const tokens = text.match(/\p{L}+|[^\p{L}]+/gu) || [];
-  const lemmatizer = getWordLemmatizer();
-  const endOfBefore = before.slice(-10); // A few characters are enough to see how it ends
-
-  return tokens.map((t, i) => {
-    // Two tokens back, since the one before may be only a closing mark
-    const textBefore = (i < 2 ? endOfBefore : '') + tokens.slice(Math.max(0, i - 2), i).join('');
-    if (isDetachedSuffix(t, textBefore)) {
-      return { text: t, lemma: '', pos: 'Other' as CoarsePOS, isWord: false };
-    }
+  const lemmatizer = currentLanguage === 'fr' ? lemmatizeFr : lemmatizeEs;
+  return tokens.map((t) => {
     const isWord = /\p{L}/u.test(t);
-    return {
-      text: t,
-      lemma: isWord ? lemmatizer(t) : t,
-      pos: 'Other' as CoarsePOS,
-      isWord,
-    };
+    return { text: t, lemma: isWord ? lemmatizer(t) : t, isWord };
   });
 }

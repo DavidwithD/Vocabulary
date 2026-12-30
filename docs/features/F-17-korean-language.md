@@ -18,7 +18,11 @@ Add Korean (`ko`) as a fourth language in the popup, with its own word list, lem
 
 ### Lemmatizer
 
-`src/content/lemmatizer-ko.ts` finds the dictionary form of a word: 학교에서는 → 학교, 추워요 → 춥다. See [ADR-007](../decisions/007-korean-lemmatizer.md). The whole word is highlighted, including its particle or ending.
+The service worker splits the text into stems, particles and endings with `garu-ko`; see [ADR-008](../decisions/008-garu-ko.md). `src/content/lemmatizer-ko.ts` turns these into the base form of each word: 학교에서는 → 학교, 추워요 → 춥다. The whole word is highlighted, including its particle or ending.
+
+The sentence decides between words that look the same: 볼 is 볼 (cheek), but 보다 (see) in 볼 수 있다.
+
+Every form of a word gets the translation of its base form: 볼 수 있다, 볼 수 없다 and 보고 싶다 all show the one for 보다. The translation is there to recognize the word; what the grammar around it means is left to the reader.
 
 ### Backups
 
@@ -26,8 +30,9 @@ Backups made before Korean was added have no Korean list and can still be import
 
 ### Limitations
 
-- Some forms fit two words (들어요 is 듣다 or 들다). Without context, one is always chosen.
-- Words outside the list are guessed from their ending, so some keep a particle or lose a last syllable.
+- Some verbs share a form, and the analyzer often picks the same one: 물었다 is always 묻다 (ask), also for 물다 (bite). 들어요 is read as 듣다 (hear) only after nouns such as 음악.
+- A listed noun without a particle may be taken for another word when it looks like one: 화가 (painter) is read as 화 (anger) with a particle in 유명한 화가, and 사고 (accident) as 사다 (buy) in 교통 사고.
+- A noun right before a grammar word may be taken for a verb: 볼 in 볼 수술 (cheek surgery).
 - Compound nouns written without spaces count as one word.
 
 ## Dependencies

@@ -116,15 +116,21 @@ export interface TranslateWordsRequest {
   words: string[];
 }
 
+export interface AnalyzeKoreanRequest {
+  type: 'analyzeKorean';
+  texts: string[];
+}
+
 /** Messages handled by the background service worker */
 export type WorkerRequest =
   | ChangeWordRequest
   | ExportBackupRequest
   | ImportBackupRequest
-  | TranslateWordsRequest;
+  | TranslateWordsRequest
+  | AnalyzeKoreanRequest;
 
-/** What a request can return: an import summary, or translations by word */
-export type WorkerResult = ImportSummary | Record<string, string>;
+/** What a request can return: an import summary, translations by word, or analyzed texts */
+export type WorkerResult = ImportSummary | Record<string, string> | KoToken[][];
 
 /** Errors don't survive message passing, so the worker replies with an envelope */
 export type WorkerReply =
@@ -149,6 +155,15 @@ export interface LemmaCacheData {
 /** Extended storage data with lemma cache */
 export interface StorageDataWithCache extends StorageData {
   lemmaCache_en?: LemmaCacheData;
+}
+
+/** A Korean stem, particle or ending, as the analyzer in the service worker returns it */
+export interface KoToken {
+  text: string;
+  /** Tag of the Sejong tag set, such as NNG for a noun */
+  pos: string;
+  /** Where the space-separated word it belongs to starts, in Unicode characters */
+  start: number;
 }
 
 /** Result of sentence-level lemmatization (French/Spanish/Korean word-by-word) */

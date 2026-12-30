@@ -1,5 +1,33 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import typescript from '@rollup/plugin-typescript';
 import resolve from '@rollup/plugin-node-resolve';
+
+const GARU = 'node_modules/garu-ko';
+
+/** Put the Korean analyzer's engine and model next to the bundle, with the licenses they require. */
+function copyKoreanAnalyzer() {
+  const files = {
+    'garu_wasm_bg.wasm': 'pkg/garu_wasm_bg.wasm',
+    'base.gmdl': 'models/base.gmdl',
+    'garu-ko-licenses/LICENSE': 'LICENSE',
+    'garu-ko-licenses/NOTICE': 'NOTICE',
+    'garu-ko-licenses/models/NOTICE.md': 'models/NOTICE.md',
+    'garu-ko-licenses/models/bulk-provenance.json': 'models/bulk-provenance.json',
+  };
+  for (const name of readdirSync(`${GARU}/models/licenses`)) {
+    files[`garu-ko-licenses/models/licenses/${name}`] = `models/licenses/${name}`;
+  }
+  return {
+    name: 'copy-korean-analyzer',
+    // By default this would use `document`, which service workers don't have
+    resolveImportMeta: (property) => (property === 'url' ? 'self.location.href' : null),
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(files)) {
+        this.emitFile({ type: 'asset', fileName, source: readFileSync(`${GARU}/${source}`) });
+      }
+    },
+  };
+}
 
 export default [
   // Content script bundle
@@ -39,8 +67,11 @@ export default [
       file: 'dist/background.bundle.js',
       format: 'iife',
       sourcemap: true,
+      // The Korean analyzer imports its engine on demand, which service workers can't do
+      inlineDynamicImports: true,
     },
     plugins: [
+      copyKoreanAnalyzer(),
       resolve(),
       typescript({
         tsconfig: './tsconfig.json',

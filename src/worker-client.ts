@@ -5,6 +5,7 @@
 import type {
   ChangeSource,
   ImportSummary,
+  KoToken,
   Language,
   TrackedStatus,
   WorkerReply,
@@ -45,4 +46,9 @@ export async function translateWords(
   words: string[]
 ): Promise<Record<string, string>> {
   return (await send({ type: 'translateWords', lang, target, words })) as Record<string, string>;
+}
+
+/** Split Korean texts into stems, particles and endings. */
+export async function analyzeKorean(texts: string[]): Promise<KoToken[][]> {
+  return (await send({ type: 'analyzeKorean', texts })) as KoToken[][];
 }

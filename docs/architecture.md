@@ -32,7 +32,7 @@
 | Popup UI       | `popup/popup.html`, `src/popup/popup.ts`, `popup/styles.css`                                                                                                                     | View and manage words; configure language, level, toggle; show page stats |
 | Content Script | `src/content/state.ts`, `src/content/lemmatizer.ts`, `src/content/lemmatizer-fr.ts`, `src/content/lemmatizer-es.ts`, `src/content/lemmatizer-ko.ts`, `src/content/highlighter.ts`, `src/content/interactions.ts` | Highlight matched words on web pages; track per-page word counts          |
 | Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish), `data/cefr-words-ko.js` (Korean)                                                                              | CEFR-graded vocabulary lists per language                                 |
-| NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish), `src/content/lemmatizer-ko.ts` (Korean)                                                          | Lemmatization: map inflected forms to base forms                          |
+| NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish), `src/background/korean.ts`, `src/content/lemmatizer-ko.ts` (Korean)                                                          | Lemmatization: map inflected forms to base forms                          |
 | Translations   | `src/content/translations.ts`, `content/translations.css`, `src/background/translate.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words; see [F-16](features/F-16-word-translations.md) |
 | Storage        | Chrome Storage API (`chrome.storage.local`)                                                                                                                                      | Persist word lists (per language), settings                               |
 | Service Worker | `src/background/*.ts`, `src/storage/history.ts`, `src/worker-client.ts` | Only writer of word lists and history; saves and imports backups |
@@ -115,7 +115,8 @@ Walk all text nodes in DOM ─────────────────�
     ▼                                        │
 For each word in text:                       │
   lemmatize (EN: compromise.js,              │
-             FR/ES/KO: rule-based)           │
+             FR/ES: rule-based,              │
+             KO: garu-ko in service worker)  │
     → check Sets                             │
     │                                        │
     ├─ in familiar Set → <span> (no style)   │
@@ -142,7 +143,7 @@ Popup opens → sendMessage("getPageStats") → Content Script responds with Map
 
 ### Lemmatization Cache
 
-A `Map<string, string>` caches `word → lemma` results per language (`lemmaCache` for English, `lemmaCacheFr` for French, `lemmaCacheEs` for Spanish; the Korean lemmatizer keeps its own). Most pages repeat words — each unique word only needs one NLP/rule call. Caches are never cleared (bounded by page vocabulary size, typically < 5000 entries).
+A `Map<string, string>` caches `word → lemma` results per language (`lemmaCache` for English, `lemmaCacheFr` for French, `lemmaCacheEs` for Spanish; Korean has none, since its base forms depend on the sentence). Most pages repeat words — each unique word only needs one NLP/rule call. Caches are never cleared (bounded by page vocabulary size, typically < 5000 entries).
 
 ### Chunked Processing
 

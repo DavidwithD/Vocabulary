@@ -15,11 +15,22 @@ import {
   pageFamiliarLemmas,
   pageCommonLemmas,
 } from './state';
-import { lemmatizeSentence } from './lemmatizer';
+import { analyzeKorean } from '../worker-client';
+import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
+import { hasKorean, withWordStart } from './lemmatizer-ko';
 import { queueTranslation, removeTranslations } from './translations';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
+
+// Goes up when highlights are removed, so that highlighting still under way stops
+let highlightRun = 0;
+
+// Text that is already split into words, which would lose its sentence if the page moves it and it is read again
+let splitTextNodes = new WeakSet<Node>();
+
+// Elements that are on their own lines, or not shown at all
+const SEPARATE_DISPLAY_RE = /^(block|flow-root|list-item|flex|grid|table|none)/;
 
 // Unicode-aware word detection: matches letters including accented characters
 const WORD_CHAR_RE = /\p{L}/u;
@@ -47,6 +58,8 @@ function shouldSkipWord(word: string): boolean {
  * Remove all previously applied highlights, restoring original text nodes.
  */
 export function removeHighlights(root: Element | Document): void {
+  highlightRun++;
+  splitTextNodes = new WeakSet();
   const vocab = root.querySelectorAll('.' + FAMILIAR_CLASS);
   const unknown = root.querySelectorAll('.' + UNKNOWN_CLASS);
   const learning = root.querySelectorAll('.' + LEARNING_CLASS);
@@ -114,6 +127,7 @@ const EDITABLE_SELECTOR =
 function collectTextNodes(root: Element | Document): Text[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node: Node): number {
+      if (splitTextNodes.has(node)) return NodeFilter.FILTER_REJECT;
       const parent = node.parentElement;
       if (
         parent &&
@@ -197,6 +211,7 @@ function classifyLemma(lemma: string): WordClass {
 function createTextNode(text: string, lemma: string = ''): Text {
   const plainText = document.createTextNode(text);
   (plainText as any).lemma = lemma;
+  splitTextNodes.add(plainText);
   return plainText;
 }
 
@@ -332,19 +347,43 @@ function buildFragmentFromTerms(
   return fragment;
 }
 
-/**
- * Process a single text node using sentence-level POS tagging.
- * Splits into tokens with context-aware lemmatization, then classifies and wraps in spans.
- */
-function processTextNode(textNode: Text): void {
-  const text = textNode.textContent;
-  if (!text?.trim()) return;
+/** Replace a text node with its words, classified and wrapped in spans. */
+function replaceTextNode(textNode: Text, terms: LemmatizedTerm[] | LemmaMatrixTerm[]): void {
+  textNode.parentNode?.replaceChild(buildFragmentFromTerms(terms), textNode);
+}
 
-  const terms = lemmatizeSentence(text, textNode.previousSibling?.textContent ?? '');
+/** Process text nodes of a language that is lemmatized on the page. */
+function processTextNodes(textNodes: Text[]): void {
+  for (const textNode of textNodes) {
+    // Node may have been detached by a previous chunk — skip if so
+    if (!textNode.parentNode || !textNode.data.trim()) continue;
+    replaceTextNode(textNode, lemmatizeSentence(textNode.data));
+  }
+}
 
-  const fragment = buildFragmentFromTerms(terms);
+/** The text right before a text node, unless that is drawn apart from it, as a heading is. */
+function getTextBefore({ previousSibling }: Text): string {
+  if (previousSibling instanceof Element && SEPARATE_DISPLAY_RE.test(getComputedStyle(previousSibling).display)) {
+    return '';
+  }
+  return previousSibling?.textContent ?? '';
+}
 
-  textNode.parentNode?.replaceChild(fragment, textNode);
+/** Process Korean text nodes, which the service worker analyzes first. */
+async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<void> {
+  const items = textNodes
+    .filter((node) => node.parentNode && hasKorean(node.data))
+    .map((node) => ({ node, text: node.data, before: getTextBefore(node) }));
+  if (items.length === 0) return;
+
+  const texts = items.map(({ text, before }) => withWordStart(text, before));
+  // Try twice, since Chrome may stop the service worker during a request
+  const analyses = await analyzeKorean(texts).catch(() => analyzeKorean(texts));
+  if (run !== highlightRun) return;
+  items.forEach(({ node, text, before }, i) => {
+    // The page may have changed the text in the meantime
+    if (node.parentNode && node.data === text) replaceTextNode(node, lemmatizeKo(text, before, analyses[i]));
+  });
 }
 
 /**
@@ -355,15 +394,17 @@ export function highlightWords(root: Element | Document): void {
   const textNodes = collectTextNodes(root);
   if (textNodes.length === 0) return;
 
+  const run = highlightRun;
   let i = 0;
-  function processChunk(): void {
-    const end = Math.min(i + CHUNK_SIZE, textNodes.length);
-    while (i < end) {
-      // Node may have been detached by a previous chunk — skip if so
-      if (textNodes[i].parentNode) {
-        processTextNode(textNodes[i]);
-      }
-      i++;
+  async function processChunk(): Promise<void> {
+    if (run !== highlightRun) return;
+    const chunk = textNodes.slice(i, i + CHUNK_SIZE);
+    i += CHUNK_SIZE;
+    if (currentLanguage === 'ko') {
+      // One failure must not keep the rest of the page from being highlighted
+      await processKoreanTextNodes(chunk, run).catch((error) => console.error('Korean analysis failed:', error));
+    } else {
+      processTextNodes(chunk);
     }
     if (i < textNodes.length) {
       requestAnimationFrame(processChunk);
