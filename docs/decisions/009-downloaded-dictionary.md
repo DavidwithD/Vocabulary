@@ -17,7 +17,7 @@ Chrome translates Korean into Chinese through English, one word at a time, so me
 | Chrome's built-in language model | Supports neither Korean nor Chinese, and needs 22 GB of disk space |
 | Basic Korean Dictionary, first meaning | 7 of the same 100 words wrong or misleading; has 98.6–100% of our word list at each level |
 
-One person judged the words, with the two sources shuffled.
+Claude judged the words, with the two sources shuffled; no Korean speaker has checked them.
 
 ## Decision
 
