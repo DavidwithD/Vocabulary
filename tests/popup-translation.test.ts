@@ -123,6 +123,20 @@ describe('translation settings in the popup', () => {
     expect(stored.translationEnabled).toBe(false);
   });
 
+  it('turns translation on even if the dictionary fails to download', async () => {
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => undefined }) });
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+    stored.language = 'ko';
+    await openPopup();
+    chooseTarget('zh');
+    switchTranslation(true);
+    await settle();
+    finishDownload();
+    await settle();
+    expect(stored.translationEnabled).toBe(true);
+    expect(statusText()).toContain("dictionary couldn't be downloaded");
+  });
+
   it('shows why words on the page have no translation', async () => {
     await openPopup({ ...PAGE_STATS, translationError: 'bad word' });
     expect(statusText()).toContain('bad word');

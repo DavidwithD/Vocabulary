@@ -14,6 +14,12 @@ Show a short translation in small grey text above each unknown and learning word
 
 The popup has a "Translate words" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
 
+### Dictionary
+
+For Korean into Simplified Chinese, turning translation on also downloads a dictionary (about 0.5 MB, once). Its meanings are shown first; Chrome translates the words it lacks. Words with the same spelling show the main meaning of up to three of them: 배 gives 肚子 / 船 / 梨.
+
+If the download fails, Chrome translates everything and the popup says so. Turning translation off and on tries again; pages that are already open use the dictionary after a reload.
+
 ### Display
 
 - The translation is a CSS `::before` on the highlighted span, so page text, copying and highlight removal are unaffected.
@@ -29,9 +35,11 @@ The popup has a "Translate words" switch (off by default) and a "Translate into"
 ### Limits
 
 - Each word's base form is translated on its own, so the meaning may not fit the sentence: "clutching a lantern" gives the clutch of a car.
+- The dictionary shows a word's first meaning, which may not be the one used: 훌쩍 gives 一口 (a gulp) in "four hours flew by".
 - Chrome 138 or later on desktop is required.
 
 ## Dependencies
 
 - [F-04: Learning State](F-04-learning-state.md) — which words get a translation
 - [ADR-006](../decisions/006-built-in-translator.md) — why Chrome's built-in translator
+- [ADR-009](../decisions/009-downloaded-dictionary.md) — why Korean to Chinese has a dictionary

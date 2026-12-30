@@ -75,4 +75,5 @@ See [docs/README.md](docs/README.md) for:
 - **Rollup** — ES module bundler
 - **Chrome Extension Manifest V3**
 - **compromise.js** — English NLP/lemmatization
+- **[Basic Korean Dictionary](https://krdict.korean.go.kr)** (한국어기초사전) by the National Institute of Korean Language — Korean–Chinese meanings, shortened for display; [CC BY-SA 2.0 KR](https://creativecommons.org/licenses/by-sa/2.0/kr/). Downloaded when needed, not part of this repository's code
 - **garu-ko** — Korean analysis; its [licenses](https://github.com/ongjin/garu) are copied to `dist/garu-ko-licenses`

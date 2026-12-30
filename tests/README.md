@@ -27,6 +27,7 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time
 - **translate.test.ts** — Cleaning, caching and retrying translations
+- **dictionary.test.ts** — Downloading, storing and using a dictionary
 - **interactions.test.ts** — Double-clicking a common word, without a text selection
 - **translations.test.ts** — Failed requests, and which blocks get translations
 - **popup-translation.test.ts** — Saving the translation settings in the popup

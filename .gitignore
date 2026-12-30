@@ -12,6 +12,9 @@ octanove-vocabulary-profile-c1c2-1.0.csv
 # Source data files (input word lists, corpora)
 sources/
 
+# Built dictionaries, published on the `dictionaries` branch
+/dictionaries/
+
 # CEFR analysis intermediate data
 scripts/cefr-analysis/data/
 

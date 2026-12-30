@@ -11,6 +11,7 @@ import type {
   PageStatsResponse,
   UnknownWordsResponse,
 } from '../types';
+import { downloadDictionary, isDictionaryMissing } from '../storage/dictionary';
 import * as store from '../storage/store';
 import { matchLanguage, TRANSLATION_LANGUAGES } from '../translation-languages';
 import { changeWord, exportBackup, importBackup } from '../worker-client';
@@ -358,14 +359,29 @@ async function loadTranslationSettings(): Promise<void> {
   ]);
   translationToggle.checked = translationEnabled;
   translationSelect.value = translationLanguage || matchLanguage(navigator.language);
-  if (translationEnabled && !(await isLanguagePackReady(currentLang, translationLanguage))) {
+  if (!translationEnabled) return;
+  if (!(await isLanguagePackReady(currentLang, translationLanguage))) {
     translationStatus.textContent =
       'The language pack is missing. Turn translation off and on to download it.';
+  } else if (await isDictionaryMissing(currentLang, translationLanguage)) {
+    translationStatus.textContent =
+      'A dictionary can make translations more accurate. Turn translation off and on to download it.';
+  }
+}
+
+/** Download the dictionary if the pair has one. Returns what to tell the user if that fails. */
+async function tryDownloadDictionary(target: string): Promise<string> {
+  try {
+    await downloadDictionary(currentLang, target);
+    return '';
+  } catch (error) {
+    // Chrome can translate without it, only less accurately
+    return `The dictionary couldn't be downloaded, so translations are less accurate: ${(error as Error).message}`;
   }
 }
 
 /**
- * Download the language pack, then turn translation on.
+ * Download the language pack and dictionary, then turn translation on.
  * It is off meanwhile, so pages only ask for translations that Chrome can make.
  */
 async function turnOnTranslation(): Promise<void> {
@@ -385,8 +401,11 @@ async function turnOnTranslation(): Promise<void> {
     ]);
     await downloadLanguagePack(currentLang, target, showProgress);
     if (request !== translationRequest) return;
+    translationStatus.textContent = 'Downloading dictionary…';
+    const problem = await tryDownloadDictionary(target);
+    if (request !== translationRequest) return;
     await store.set('translationEnabled', true);
-    translationStatus.textContent = '';
+    translationStatus.textContent = problem;
   } catch (error) {
     if (request !== translationRequest) return;
     translationToggle.checked = false;
