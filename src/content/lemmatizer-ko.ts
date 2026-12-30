@@ -37,6 +37,7 @@ const CONTRACTED_FORMS = new Map([
 // Listed words that the analyzer takes for a form of another word
 const FIXED_FORMS = new Set([
   ...['이렇게', '그렇게', '저렇게', '이같이', '따라서', '주요', '진실로', '보고서', '마을', '담요', '나들이'],
+  ...['파도', '편의', '주의', '명의', '대가', '피로', '가로', '시야', '올가을', '일자', '년도', '배우', '인하'],
   ...['사나이', '온돌', '등산로', '지하도', '소아과', '안과', '정신과'],
 ]);
 
@@ -51,7 +52,11 @@ const LISTED_VERBS = new Map([
 const HEAR_OR_LIFT_RE = /^들[어었으은을]/;
 const HEARD_RE = /(음악|노래|소리|목소리|소식|이야기|얘기|말|말씀|수업|강의|라디오|뉴스|설명|대답|질문|소문)[을를]$/;
 
+// Kinds that can't start a word, only continue one
+const CONTINUING_KINDS = 'JEPTCSX';
+
 const HANGUL_RE = /[가-힣]/;
+const LETTER_OR_DIGIT_RE = /[\p{L}\p{N}]/u;
 
 export function hasKorean(text: string): boolean {
   return HANGUL_RE.test(text);
@@ -104,7 +109,12 @@ function splitByPart(word: string, parts: { text: string; start: number }[], mor
     const start = found >= 0 && found <= position + 1 ? found : position;
     if (start === found) position = found + morpheme.text.length;
     const part = parts.findIndex((p) => start < p.start + p.text.length);
-    if (part >= 0 && morpheme.kind !== 'O') groups[part].push(morpheme);
+    if (part < 0 || morpheme.kind === 'O') continue;
+    // A noun may run on into the next part, as 서울역 in <a>서울</a>역
+    const length = parts[part].start + parts[part].text.length - start;
+    const isSplit = start === found && morpheme.kind === 'N' && morpheme.text.length > length && part + 1 < parts.length;
+    groups[part].push(isSplit ? { ...morpheme, text: morpheme.text.slice(0, length) } : morpheme);
+    if (isSplit) groups[part + 1].push({ ...morpheme, text: morpheme.text.slice(length) });
   }
   return groups;
 }
@@ -145,12 +155,19 @@ export function createKoParser(words: string[]) {
     return stem === '거' ? '것' : stem;
   }
 
+  /** The base form of a separate word that the analyzer takes for a particle or ending: 서 in 서 있는. */
+  function getMistakenLemma({ text, morphemes }: KoWord): string {
+    if (known.has(text)) return text;
+    const first = morphemes[0]?.text;
+    return getPredicate(text) ?? (known.has(first) ? first : text);
+  }
+
   function markPhrases(run: { term: LemmatizedTerm; word: KoWord }[]): void {
     for (let i = 0; i < run.length; ) {
       const match = findPhrase(run.slice(i).map(({ word }) => word));
       if (match) {
         const phrase: Phrase = { text: match.text, spans: [] };
-        run.slice(i, i + match.length).forEach(({ term }) => (term.phrase = phrase));
+        run.slice(i, i + match.length).forEach(({ term }, index) => (term.phrase = { phrase, index }));
       }
       i += match?.length ?? 1;
     }
@@ -176,7 +193,11 @@ export function createKoParser(words: string[]) {
     };
 
     words.forEach((word, i) => {
-      const parts = [...word[0].matchAll(/\p{L}+/gu)].map((part) => ({ text: part[0], start: part.index! }));
+      // Letters from the text before are a part of their own
+      const lengthBefore = Math.max(0, wordStart.length - word.index!);
+      const parts = [word[0].slice(0, lengthBefore), word[0].slice(lengthBefore)].flatMap((piece, i) =>
+        [...piece.matchAll(/\p{L}+/gu)].map((part) => ({ text: part[0], start: part.index! + i * lengthBefore }))
+      );
       const morphemes = splitByPart(word[0], parts, groups[i]);
       parts.forEach((part, j) => {
         const start = word.index! + part.start;
@@ -185,10 +206,14 @@ export function createKoParser(words: string[]) {
         end = start + part.text.length;
         const koWord = { text: part.text, morphemes: morphemes[j] };
         const isHeard = HEARD_RE.test(words[i - 1]?.[0] ?? '') && HEAR_OR_LIFT_RE.test(part.text);
-        const lemma = isHeard ? '듣다' : getLemma(koWord);
-        // Without a stem it continues the word before it, as 는 in '학교'는
-        const isWord = !!lemma || morphemes[j].length === 0;
-        const term = { text: part.text, lemma: isWord ? lemma || part.text : '', isWord };
+        // Such as 는 in '학교'는
+        const followsText = LETTER_OR_DIGIT_RE.test(word[0].slice(0, part.start));
+        const isWord = !followsText || !CONTINUING_KINDS.includes(morphemes[j][0]?.kind ?? 'O');
+        // Without a sentence around it, a listed word is most likely just that word
+        const isAlone = analyzed.trim() === part.text && known.has(part.text);
+        const getWordLemma = () => (isAlone ? part.text : getLemma(koWord) || getMistakenLemma(koWord));
+        const lemma = isHeard ? '듣다' : isWord ? getWordLemma() : '';
+        const term = { text: part.text, lemma, isWord };
         terms.push(term);
         if (isWord) run.push({ term, word: koWord });
       });

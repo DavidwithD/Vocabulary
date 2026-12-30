@@ -2,7 +2,7 @@
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { changeWord } from '../src/worker-client';
 import { learningWordSet, pageCommonLemmas, pageLearningLemmas } from '../src/content/state';
-import { getPhrase, setPhrase } from '../src/content/translations';
+import { getPhraseWord, setPhraseWord } from '../src/content/translations';
 
 // Saving never finishes, so the page isn't re-synced with the empty stored list
 vi.mock('../src/worker-client', () => ({ changeWord: vi.fn(() => new Promise(() => {})) }));
@@ -70,14 +70,14 @@ describe('double-clicking a common word', () => {
 
   it('keeps the word in its phrase', () => {
     const paragraph = openPage(['볼', ' ', '수', ' ', '있다']);
-    const phrase = { text: '볼 수 있다', spans: [] };
-    setPhrase(paragraph.firstChild as Text, phrase);
+    const phraseWord = { phrase: { text: '볼 수 있다', spans: [] }, index: 0 };
+    setPhraseWord(paragraph.firstChild as Text, phraseWord);
 
     doubleClick(paragraph, 5);
 
     const span = paragraph.querySelector('span')!;
-    expect(getPhrase(span)).toBe(phrase);
-    expect(phrase.spans).toEqual([span]);
+    expect(getPhraseWord(span)).toBe(phraseWord);
+    expect(phraseWord.phrase.spans).toEqual([span]);
   });
 
   it.each([

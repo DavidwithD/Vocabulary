@@ -2,7 +2,7 @@
 // Translations above unknown and learning words
 // ============================================================
 
-import type { Phrase } from '../types';
+import type { Phrase, PhraseWord } from '../types';
 import { translateWords } from '../worker-client';
 import {
   FAMILIAR_CLASS,
@@ -40,26 +40,28 @@ let targetLanguage: string | null = null; // null while translations are off
 const translations = new Map<string, string>();
 const waitingLemmas = new Set<string>();
 let isFlushing = false;
-const phrases = new WeakMap<Node, Phrase>();
+const phraseWords = new WeakMap<Node, PhraseWord>();
 let lastError: string | null = null;
 
 function translationKey(text: string): string {
   return `${currentLanguage}:${targetLanguage}:${text}`;
 }
 
-/** The phrase that a word on the page is part of. */
-export function getPhrase(node: Node): Phrase | undefined {
-  return phrases.get(node);
+/** The phrase that a word on the page is part of, and its place in it. */
+export function getPhraseWord(node: Node): PhraseWord | undefined {
+  return phraseWords.get(node);
 }
 
 /** Make a word on the page part of a phrase, so that the phrase is translated instead. */
-export function setPhrase(node: HTMLSpanElement | Text, phrase: Phrase): void {
-  phrases.set(node, phrase);
+export function setPhraseWord(node: HTMLSpanElement | Text, phraseWord: PhraseWord): void {
+  const { phrase, index } = phraseWord;
+  phraseWords.set(node, phraseWord);
   if (!(node instanceof HTMLSpanElement)) return;
-  phrase.spans.push(node);
+  phrase.spans[index] = node;
   node.setAttribute(PHRASE_ATTR, '');
-  // The translation may be as wide as the phrase, given here as a multiple of this word
-  const width = phrase.text.length / node.textContent!.length;
+  // The translation may be as wide as the phrase from here on, given as a multiple of this word
+  const rest = phrase.text.split(' ').slice(index).join(' ');
+  const width = rest.length / node.textContent!.length;
   node.style.setProperty(PHRASE_WIDTH_PROPERTY, String(Math.max(1, width)));
 }
 
@@ -74,7 +76,7 @@ function getTranslatedSpans(lemma: string): [HTMLSpanElement, string][] {
   const result: [HTMLSpanElement, string][] = [];
   for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
     for (const span of map.get(lemma) ?? []) {
-      const phrase = phrases.get(span);
+      const phrase = phraseWords.get(span)?.phrase;
       if (!phrase) result.push([span, lemma]);
       else if (findPhraseLabel(phrase) === span) result.push([span, phrase.text]);
     }
@@ -280,6 +282,17 @@ export function queueTranslation(lemma: string): void {
   waitingLemmas.add(lemma);
   // Spans are created before they are put in the page, so wait for the caller to finish
   queueMicrotask(flushWaiting);
+}
+
+/** Move the translations of phrases from words that became familiar to the next word that needs one. */
+export function movePhraseTranslations(familiarSpans: Iterable<HTMLSpanElement>): void {
+  for (const span of familiarSpans) {
+    const phrase = phraseWords.get(span)?.phrase;
+    if (!phrase) continue;
+    span.removeAttribute(TRANSLATION_ATTR);
+    const lemma = findPhraseLabel(phrase)?.dataset.lemma;
+    if (lemma) queueTranslation(lemma);
+  }
 }
 
 /** Remove all translations and give rows their original height. */

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Garu } from 'garu-ko';
+import { analyzeText } from '../src/background/korean';
 import { createKoParser, withWordStart } from '../src/content/lemmatizer-ko';
 import type { CefrWordData, KoToken, LemmatizedTerm } from '../src/types';
 
@@ -12,7 +13,7 @@ const parser = createKoParser(words);
 
 /** Analyze as the service worker does. */
 export async function analyze(texts: string[]): Promise<KoToken[][]> {
-  return texts.map((text) => (garu.analyze(text) as { tokens: KoToken[] }).tokens);
+  return texts.map((text) => analyzeText(garu, text));
 }
 
 export async function parse(text: string, before = ''): Promise<LemmatizedTerm[]> {

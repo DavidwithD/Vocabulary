@@ -13,7 +13,7 @@ function expectLemmas(cases: [string, string][]): void {
 }
 
 async function getPhrases(text: string): Promise<string[]> {
-  return [...new Set((await parse(text)).flatMap((term) => term.phrase?.text ?? []))];
+  return [...new Set((await parse(text)).flatMap((term) => term.phrase?.phrase.text ?? []))];
 }
 
 describe('Korean base forms', () => {
@@ -65,9 +65,32 @@ describe('Korean base forms', () => {
     ]);
   });
 
-  it('keeps every dictionary form', async () => {
-    const lemmas = await Promise.all(words.filter((word) => word.endsWith('다')).map(getLemmas));
-    expect(lemmas.map(([lemma]) => lemma)).toEqual(words.filter((word) => word.endsWith('다')));
+  it('keeps every listed word that stands alone', async () => {
+    const lemmas = await Promise.all(words.map(getLemmas));
+    expect(lemmas.map((found) => found.join(' '))).toEqual(words);
+  });
+
+  describe('listed words that look like a noun with a particle', () => {
+    expectLemmas([
+      ['파도 소리가 들린다', '파도 소리 들리다'], ['편의 시설', '편의 시설'],
+      ['할 수도 있다', '하다 수 있다'], ['화가 났다', '화 나다'],
+    ]);
+  });
+
+  describe('separate words that look like a particle or ending', () => {
+    expectLemmas([['서 있는 사람', '서다 있다 사람'], ['게를 먹었다', '게 먹다']]);
+  });
+
+  it('finds the same words in a long text, in a reasonable time', async () => {
+    const start = performance.now();
+    const lemmas = await getLemmas('👍 바다를 볼 수 있다. '.repeat(2000));
+    expect(lemmas).toEqual(Array(2000).fill(['바다', '보다', '수', '있다']).flat());
+    expect(performance.now() - start).toBeLessThan(10_000); // Over 30 s if analyzed as a whole
+  }, 60_000);
+
+  it.each(['바다를 보고 학교에 가서 ', '학교에서', '바다를 보고\n'])('splits "%s" anywhere if it never ends', async (part) => {
+    const text = part.repeat(300);
+    expect((await parse(text)).map((term) => term.text).join('')).toBe(text);
   });
 
   it.each(['  두  칸 ', '👍 볼 수 있다!', "'학교'는 (Seoul)에서 3일", 'ㅋㅋ 정말?', '한자(漢字)를'])(

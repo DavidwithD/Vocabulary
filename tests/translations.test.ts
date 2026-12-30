@@ -244,13 +244,14 @@ describe('phrases', () => {
       const span = document.createElement('span');
       span.textContent = word.textContent;
       span.className = LEARNING_CLASS;
+      span.dataset.lemma = word.textContent!;
       word.replaceWith(span);
       return span;
     });
     const { pageUnfamiliarLemmas } = await import('../src/content/state');
     words.forEach((span) => pageUnfamiliarLemmas.set(span.textContent!, new Set([span])));
     const phrase = { text: '볼 수 있다', spans: [] };
-    words.slice(0, 3).forEach((span) => translations.setPhrase(span, phrase));
+    words.slice(0, 3).forEach((span, index) => translations.setPhraseWord(span, { phrase, index }));
     return { ...translations, words, FAMILIAR_CLASS };
   }
 
@@ -260,6 +261,18 @@ describe('phrases', () => {
     await vi.waitFor(() => expect(shownTranslations()).toEqual(['de-볼 수 있다', 'de-집']));
     expect(request.mock.calls[0][2]).toEqual(['볼 수 있다', '집']);
     expect(words[0].style.getPropertyValue('--vocab-phrase-width')).toBe('6');
+    expect(words[1].style.getPropertyValue('--vocab-phrase-width')).toBe('4');
+    expect(words[2].style.getPropertyValue('--vocab-phrase-width')).toBe('1');
+  });
+
+  it('moves it to the next word when the first one becomes familiar', async () => {
+    const { setTargetLanguage, movePhraseTranslations, words, FAMILIAR_CLASS } = await openPhrase();
+    setTargetLanguage('de');
+    await vi.waitFor(() => expect(shownTranslations()).toHaveLength(2));
+    words[0].className = FAMILIAR_CLASS;
+    movePhraseTranslations([words[0]]);
+    await vi.waitFor(() => expect(words[1].getAttribute('data-vocab-translation')).toBe('de-볼 수 있다'));
+    expect(shownTranslations()).toHaveLength(2);
   });
 
   it('shows it above the first word that is not familiar', async () => {

@@ -3,7 +3,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { analyzeKorean } from '../src/worker-client';
 import { highlightWords, removeHighlights } from '../src/content/highlighter';
 import { pageUnfamiliarLemmas, setCommonWords, setCurrentLanguage } from '../src/content/state';
-import { getPhrase } from '../src/content/translations';
+import { getPhraseWord } from '../src/content/translations';
 import { analyze, wordData } from './korean-parser';
 
 vi.mock('../src/worker-client', () => ({ analyzeKorean: vi.fn(), translateWords: vi.fn() }));
@@ -42,17 +42,40 @@ describe('Korean particles separated from their noun', () => {
   });
 });
 
+describe('Korean words right after an element', () => {
+  it.each([
+    ['a link', '<a>검색</a>결과를 봤다', ['검색', '결과', '보다']],
+    ['part of a name', '<b>서울</b>대학교에서', ['서울', '대학교']],
+    ['a button', '<button>제목</button>학교에 갔다', ['제목', '학교', '가다']],
+    ['a heading', '<h4>공지</h4>이 나무가 크다', ['공지', '이', '나무', '크다']],
+    ['but not a verb suffix', '<b>검토</b>했다', ['검토']],
+  ])('are highlighted after %s', async (_name, html, lemmas) => {
+    const text = showPage(html);
+    await vi.waitFor(() => expect([...pageUnfamiliarLemmas.keys()]).toEqual(lemmas));
+    expect(document.body.textContent).toBe(text);
+  });
+});
+
 describe('Korean highlighting', () => {
   it('gives the words of a phrase the same phrase', async () => {
     showPage('<p>볼 수 있다</p>');
     await vi.waitFor(() => expect(getSpans()).toHaveLength(3));
-    expect(getSpans().map((span) => getPhrase(span)?.text)).toEqual(Array(3).fill('볼 수 있다'));
+    expect(getSpans().map((span) => getPhraseWord(span)?.phrase.text)).toEqual(Array(3).fill('볼 수 있다'));
   });
 
   it('asks once more if the service worker stopped', async () => {
     request.mockRejectedValueOnce(new Error('worker stopped'));
     showPage('<p>학교</p>');
     await vi.waitFor(() => expect(getSpans()).toHaveLength(1));
+  });
+
+  it('goes on with the rest of the page if an analysis fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    request.mockRejectedValueOnce(new Error('failed')).mockRejectedValueOnce(new Error('failed'));
+    showPage('<p>학교</p>'.repeat(60));
+    await vi.waitFor(() => expect(getSpans()).toHaveLength(10)); // All but the first 50
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it('leaves text without Korean alone', async () => {

@@ -42,6 +42,7 @@ Backups made before Korean was added have no Korean list and can still be import
 ### Limitations
 
 - Some verbs share a form, and the analyzer often picks the same one: 물었다 is always 묻다 (ask), also for 물다 (bite). 들어요 is read as 듣다 (hear) only after nouns such as 음악.
+- A listed noun without a particle may be taken for another word when it looks like one: 화가 (painter) is read as 화 (anger) with a particle in 유명한 화가, and 사고 (accident) as 사다 (buy) in 교통 사고.
 - A noun right before a grammar word may be taken for a verb: 볼 in 볼 수술 (cheek surgery).
 - Phrases aren't found when they are written without spaces (볼수있다) or when part of them is in another element, such as a link.
 - The translation of a phrase that wraps onto the next line may stick out into the margin.

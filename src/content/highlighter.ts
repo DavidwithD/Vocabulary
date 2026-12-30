@@ -18,13 +18,16 @@ import {
 import { analyzeKorean } from '../worker-client';
 import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
 import { hasKorean, withWordStart } from './lemmatizer-ko';
-import { queueTranslation, removeTranslations, setPhrase } from './translations';
+import { queueTranslation, removeTranslations, setPhraseWord } from './translations';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
 
 // Goes up when highlights are removed, so that highlighting still under way stops
 let highlightRun = 0;
+
+// Elements that are on their own lines, or not shown at all
+const SEPARATE_DISPLAY_RE = /^(block|flow-root|list-item|flex|grid|table|none)/;
 
 // Unicode-aware word detection: matches letters including accented characters
 const WORD_CHAR_RE = /\p{L}/u;
@@ -332,7 +335,7 @@ function buildFragmentFromTerms(
       }
 
       const node = createNodeByLemma(term.text, term.lemma);
-      if (term.phrase) setPhrase(node, term.phrase);
+      if (term.phrase) setPhraseWord(node, term.phrase);
       fragment.appendChild(node);
     }
   }
@@ -354,11 +357,19 @@ function processTextNodes(textNodes: Text[]): void {
   }
 }
 
+/** The text right before a text node, unless that is drawn apart from it, as a heading is. */
+function getTextBefore({ previousSibling }: Text): string {
+  if (previousSibling instanceof Element && SEPARATE_DISPLAY_RE.test(getComputedStyle(previousSibling).display)) {
+    return '';
+  }
+  return previousSibling?.textContent ?? '';
+}
+
 /** Process Korean text nodes, which the service worker analyzes first. */
 async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<void> {
   const items = textNodes
     .filter((node) => node.parentNode && hasKorean(node.data))
-    .map((node) => ({ node, text: node.data, before: node.previousSibling?.textContent ?? '' }));
+    .map((node) => ({ node, text: node.data, before: getTextBefore(node) }));
   if (items.length === 0) return;
 
   const texts = items.map(({ text, before }) => withWordStart(text, before));
@@ -385,8 +396,12 @@ export function highlightWords(root: Element | Document): void {
     if (run !== highlightRun) return;
     const chunk = textNodes.slice(i, i + CHUNK_SIZE);
     i += CHUNK_SIZE;
-    if (currentLanguage === 'ko') await processKoreanTextNodes(chunk, run);
-    else processTextNodes(chunk);
+    if (currentLanguage === 'ko') {
+      // One failure must not keep the rest of the page from being highlighted
+      await processKoreanTextNodes(chunk, run).catch((error) => console.error('Korean analysis failed:', error));
+    } else {
+      processTextNodes(chunk);
+    }
     if (i < textNodes.length) {
       requestAnimationFrame(processChunk);
     }
