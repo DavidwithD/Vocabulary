@@ -17,13 +17,13 @@ Chrome translates Korean into Chinese through English, one word at a time, so me
 | Chrome's built-in language model | Supports neither Korean nor Chinese, and needs 22 GB of disk space |
 | Basic Korean Dictionary, first meaning | 7 of the same 100 words wrong or misleading; has 98.6–100% of our word list at each level |
 
-Claude judged the words, with the two sources shuffled; no Korean speaker has checked them.
+Claude judged the words, with the two sources shuffled; no Korean speaker has checked them. This was before the corrections below.
 
 ## Decision
 
 Look words up in the dictionary first and let Chrome translate the rest. A pair without a dictionary works as before.
 
-The dictionary isn't part of the extension, so only people who use the pair download it. `scripts/build-dictionary-ko.js` reduces the institute's download (63 MB) to a small file, published on the `dictionaries` branch of this repository. The popup stores it with the Cache API, which needs no database changes.
+The dictionary isn't part of the extension, so only people who use the pair download it. `scripts/build-dictionary-ko.js` reduces the institute's download (63 MB) to a small file, published on the `dictionaries` branch of this repository. `scripts/dictionary-ko-corrections.js` replaces the first meaning of common words where it is misleading, such as 文豪 (great writer) for 문장 (sentence). The popup stores it with the Cache API, which needs no database changes.
 
 ## Consequences
 

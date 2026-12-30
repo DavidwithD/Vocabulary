@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { CORRECTIONS } from './dictionary-ko-corrections.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 // The unpacked XML download from https://krdict.korean.go.kr (사전 전체 내려받기)
@@ -18,6 +19,10 @@ const NO_EQUIVALENT_RE = /^[(（]?无对应/;
 
 const MAX_HOMOGRAPHS = 3;
 const MAX_SYNONYMS = 2;
+// Next to a beginner word, an advanced one with the same spelling only distracts: 왜 (why) is also 倭
+const MAX_RANK_GAP = 1;
+
+const SEPARATOR_RE = /[，,、;；](?![^(（]*[)）])/; // Not inside parentheses
 
 // ── Parse the XML ───────────────────────────────────────────────
 
@@ -61,10 +66,18 @@ function parseEntries(targetName) {
 
 // ── Build and output ────────────────────────────────────────────
 
+/** The synonyms of an entry's main meaning. */
+function getSynonyms({ meanings }) {
+  return meanings[0].replace(/。$/, '').split(SEPARATOR_RE).map((synonym) => synonym.trim()).filter(Boolean);
+}
+
 /** The text to show above a word: the main meaning, or that of each homograph. */
 function formatMeanings(entries) {
   const sorted = entries.sort((a, b) => a.rank - b.rank || a.homonymNumber - b.homonymNumber);
-  const synonyms = sorted.slice(0, MAX_HOMOGRAPHS).map(({ meanings }) => meanings[0].split(/[，,、;；]\s*/));
+  const synonyms = sorted
+    .filter(({ rank }) => rank - sorted[0].rank <= MAX_RANK_GAP)
+    .slice(0, MAX_HOMOGRAPHS)
+    .map(getSynonyms);
   if (synonyms.length === 1) return synonyms[0].slice(0, MAX_SYNONYMS).join('，');
   return [...new Set(synonyms.map(([first]) => first))].join(' / ');
 }
@@ -77,9 +90,13 @@ function build(target, targetName) {
     entriesByWord.set(entry.word, [...(entriesByWord.get(entry.word) ?? []), entry]);
   }
 
+  const corrections = CORRECTIONS[target] ?? {};
+  const unknown = Object.keys(corrections).filter((word) => !entriesByWord.has(word));
+  if (unknown.length > 0) throw new Error(`Corrected words that aren't in the source: ${unknown.join(', ')}`);
+
   const words = [...entriesByWord.keys()].sort();
   const dictionary = Object.fromEntries(
-    words.map((word) => [word, formatMeanings(entriesByWord.get(word))])
+    words.map((word) => [word, corrections[word] ?? formatMeanings(entriesByWord.get(word))])
   );
   const outputPath = path.join(OUTPUT_DIR, `ko-${target}.json`);
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });

@@ -16,7 +16,7 @@ The popup has a "Translate words" switch (off by default) and a "Translate into"
 
 ### Dictionary
 
-For Korean into Simplified Chinese, turning translation on also downloads a dictionary (about 0.5 MB, once). Its meanings are shown first; Chrome translates the words it lacks. Words with the same spelling show the main meaning of up to three of them: 배 gives 肚子 / 船 / 梨.
+For Korean into Simplified Chinese, turning translation on also downloads a dictionary (about 0.5 MB, once). Its meanings are shown first; Chrome translates the words it lacks. Words with the same spelling show the main meaning of up to three of them: 배 gives 肚子 / 船 / 梨. Next to a beginner word, advanced ones are left out. Common words whose first meaning is misleading have a corrected one in `scripts/dictionary-ko-corrections.js`.
 
 If the download fails, Chrome translates everything and the popup says so. Turning translation off and on tries again; pages that are already open use the dictionary after a reload.
 
