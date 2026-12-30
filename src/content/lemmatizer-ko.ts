@@ -138,6 +138,20 @@ export function createKoParser(words: string[]) {
     return known.has(honorific) ? honorific : LISTED_VERBS.get(predicate);
   }
 
+  /** The listed verb that the analyzer splits before 지다 or 하다: 좋아지다, 기뻐하다, 위로하다. */
+  function getSplitVerb(text: string, morphemes: Morpheme[]): string | undefined {
+    const ending = morphemes.find(
+      (morpheme, i) => /^[지하]$/.test(morpheme.text) && morpheme.kind === 'V' && /[EJ]/.test(morphemes[i - 1]?.kind)
+    );
+    if (!ending) return undefined;
+    // The part before it is as written, since stem and ending may share a syllable: 가까워 is 가깝 and 어
+    for (let length = text.length - 1; length > 0; length--) {
+      const verb = `${text.slice(0, length)}${ending.text}다`;
+      if (known.has(verb)) return verb;
+    }
+    return undefined;
+  }
+
   /** The base form, or '' if this is only a particle, ending or form of 이다. */
   function getLemma(text: string, morphemes: Morpheme[]): string {
     if (FIXED_FORMS.has(text)) return text;
@@ -147,6 +161,9 @@ export function createKoParser(words: string[]) {
     // A dictionary form, or a compound such as 큰길
     const isCompound = /V.*N/.test(morphemes.map(({ kind }) => kind).join(''));
     if (known.has(text) && (text.endsWith('다') || isCompound)) return text;
+
+    const splitVerb = getSplitVerb(text, morphemes);
+    if (splitVerb) return splitVerb;
 
     let stem = '';
     for (const { text: part, kind } of morphemes) {
@@ -195,7 +212,9 @@ export function createKoParser(words: string[]) {
         if (start < wordStart.length) return; // In the text before
         addGap(start);
         end = start + part.text.length;
-        const isHeard = HEARD_RE.test(words[i - 1]?.[0] ?? '') && HEAR_OR_LIFT_RE.test(part.text);
+        // Not 들어가다, which has a stem of its own
+        const isLifted = morphemes[j][0]?.kind === 'V' && morphemes[j][0].text === '들';
+        const isHeard = isLifted && HEARD_RE.test(words[i - 1]?.[0] ?? '') && HEAR_OR_LIFT_RE.test(part.text);
         // Such as 는 in '학교'는
         const followsText = LETTER_OR_DIGIT_RE.test(word[0].slice(0, part.start));
         const isWord = !followsText || !CONTINUING_KINDS.includes(morphemes[j][0]?.kind ?? 'O');

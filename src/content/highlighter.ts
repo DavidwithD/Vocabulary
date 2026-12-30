@@ -26,6 +26,9 @@ const CHUNK_SIZE = 50; // Text nodes processed per animation frame
 // Goes up when highlights are removed, so that highlighting still under way stops
 let highlightRun = 0;
 
+// Text that is already split into words, which would lose its sentence if the page moves it and it is read again
+let splitTextNodes = new WeakSet<Node>();
+
 // Elements that are on their own lines, or not shown at all
 const SEPARATE_DISPLAY_RE = /^(block|flow-root|list-item|flex|grid|table|none)/;
 
@@ -56,6 +59,7 @@ function shouldSkipWord(word: string): boolean {
  */
 export function removeHighlights(root: Element | Document): void {
   highlightRun++;
+  splitTextNodes = new WeakSet();
   const vocab = root.querySelectorAll('.' + FAMILIAR_CLASS);
   const unknown = root.querySelectorAll('.' + UNKNOWN_CLASS);
   const learning = root.querySelectorAll('.' + LEARNING_CLASS);
@@ -123,6 +127,7 @@ const EDITABLE_SELECTOR =
 function collectTextNodes(root: Element | Document): Text[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node: Node): number {
+      if (splitTextNodes.has(node)) return NodeFilter.FILTER_REJECT;
       const parent = node.parentElement;
       if (
         parent &&
@@ -206,6 +211,7 @@ function classifyLemma(lemma: string): WordClass {
 function createTextNode(text: string, lemma: string = ''): Text {
   const plainText = document.createTextNode(text);
   (plainText as any).lemma = lemma;
+  splitTextNodes.add(plainText);
   return plainText;
 }
 

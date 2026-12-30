@@ -61,6 +61,25 @@ describe('Korean highlighting', () => {
     await vi.waitFor(() => expect(pageUnfamiliarLemmas.get('보다')?.size).toBe(4));
   });
 
+  it('keeps the base forms when the page moves an element', async () => {
+    setCommonWords(new Set(['바다', '보다', '수', '있다']));
+    showPage("<p>바다를 볼 수 있다. '학교'는</p><p>집</p>");
+    await vi.waitFor(() => expect([...pageUnfamiliarLemmas.keys()]).toEqual(['학교', '집']));
+    const moved = document.querySelector('p')!;
+    document.body.append(moved);
+    highlightWords(moved);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([...pageUnfamiliarLemmas.keys()]).toEqual(['학교', '집']);
+  });
+
+  it('highlights again after highlights were removed', async () => {
+    showPage('<p>바다를 볼 수 있다</p>');
+    await vi.waitFor(() => expect(getSpans()).toHaveLength(4));
+    removeHighlights(document.body);
+    highlightWords(document.body);
+    await vi.waitFor(() => expect(getSpans()).toHaveLength(4));
+  });
+
   it('asks once more if the service worker stopped', async () => {
     request.mockRejectedValueOnce(new Error('worker stopped'));
     showPage('<p>학교</p>');
