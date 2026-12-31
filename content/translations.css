@@ -60,8 +60,3 @@
   pointer-events: none;
   user-select: none;
 }
-
-/* Every word is familiar now */
-[data-vocab-sentence-done]::before {
-  visibility: hidden;
-}

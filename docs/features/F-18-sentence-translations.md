@@ -18,7 +18,7 @@ Show each sentence on its own line, with a translation above those that have an 
 
 - In a paragraph with at least one translation, every sentence starts a new line. Other paragraphs stay as they are.
 - Long translations wrap, so they are never cut off.
-- When the last highlighted word of a sentence becomes familiar, its translation disappears but its room stays, so text doesn't move while reading.
+- When the last highlighted word of a sentence becomes familiar, its translation and the room for it disappear, so the text below moves up. The sentences stay on their own lines until the page is highlighted again.
 - An empty element before each sentence makes the line break, and CSS draws the translation. The page's text is unchanged, but copied text has a line break between sentences.
 - The same places as for words get no translations, such as menus, buttons, and flex or grid items. Neither does any text next to nested blocks.
 

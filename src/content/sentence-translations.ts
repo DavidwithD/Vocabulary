@@ -18,7 +18,6 @@ import { EDITABLE_SELECTOR, findSentenceBlock, hasNestedText, isRunningText } fr
 // An empty element before each sentence starts a new line. Its translation is drawn by
 // content/translations.css, so it is not part of the page's text.
 const LINE_ATTR = 'data-vocab-sentence';
-const DONE_ATTR = 'data-vocab-sentence-done'; // Keeps the room, so text doesn't move while reading
 
 const HIGHLIGHTED_SELECTOR = `.${UNKNOWN_CLASS}, .${LEARNING_CLASS}`;
 // Footnote numbers after a sentence would end up in the next one
@@ -128,11 +127,9 @@ function showSentences(block: HTMLElement): void {
   for (const sentence of sentences.reverse()) {
     const line = getLine(block, sentence);
     oldLines.delete(line);
-    if (sentence.hasHighlight) {
-      line.setAttribute(LINE_ATTR, translations.get(translationKey(sentence.text)) ?? '');
-      line.lang = targetLanguage!;
-    }
-    line.toggleAttribute(DONE_ATTR, !sentence.hasHighlight);
+    const translation = sentence.hasHighlight && translations.get(translationKey(sentence.text));
+    line.setAttribute(LINE_ATTR, translation || '');
+    line.lang = targetLanguage!;
   }
   oldLines.forEach((line) => line.remove()); // The page changed the sentences they were for
 }

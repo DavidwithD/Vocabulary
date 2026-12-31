@@ -50,12 +50,11 @@ async function openPage(html: string) {
   return { ...state, ...sentences };
 }
 
-/** The body's HTML with each added line shown as [translation], or [-translation] when hidden. */
+/** The body's HTML with each added line shown as [translation]. */
 function shownPage(): string {
   const copy = document.body.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('[data-vocab-sentence]').forEach((line) => {
-    const hidden = line.hasAttribute('data-vocab-sentence-done') && line.getAttribute('data-vocab-sentence');
-    line.replaceWith(`[${hidden ? '-' : ''}${line.getAttribute('data-vocab-sentence')}]`);
+    line.replaceWith(`[${line.getAttribute('data-vocab-sentence')}]`);
   });
   return copy.innerHTML.replace(/ class="[^"]*"/g, '');
 }
@@ -147,14 +146,14 @@ describe('sentence translations', () => {
     expect(request).toHaveBeenCalledOnce();
   });
 
-  it('hides a translation but keeps its room once every word is familiar', async () => {
+  it('removes a translation but keeps the line breaks once every word is familiar', async () => {
     const page = await openPage('<p>A <i>cat</i>. We left.</p>');
     page.setSentenceLanguage('de');
     await vi.waitFor(() => expect(shownPage()).toContain('[de: A cat.]'));
     const word = document.querySelector('i')!;
     word.className = page.FAMILIAR_CLASS;
     page.queueSentencesWith('cat');
-    await vi.waitFor(() => expect(shownPage()).toBe('<p>[-de: A cat.]A <i>cat</i>. []We left.</p>'));
+    await vi.waitFor(() => expect(shownPage()).toBe('<p>[]A <i>cat</i>. []We left.</p>'));
     word.className = page.LEARNING_CLASS;
     page.queueSentencesWith('cat');
     await vi.waitFor(() => expect(shownPage()).toBe('<p>[de: A cat.]A <i>cat</i>. []We left.</p>'));
