@@ -21,6 +21,7 @@
 | F-15 | [Word History & Backup](F-15-history-and-backup.md) | `done` | Record status changes in IndexedDB; export, import and weekly backup file |
 | F-16 | [Word Translations](F-16-word-translations.md) | `done` | Show a translation above unknown and learning words |
 | F-17 | [Korean Language Support](F-17-korean-language.md) | `done` | Language selector with Korean word list and lemmatizer |
+| F-18 | [Sentence Translations](F-18-sentence-translations.md) | `done` | One sentence per line, with a translation above those with unknown or learning words |
 
 <!-- Add new features here -->
 

@@ -48,6 +48,15 @@ export async function translateWords(
   return (await send({ type: 'translateWords', lang, target, words })) as Record<string, string>;
 }
 
+/** Translate sentences, in the same order. An empty translation means there is nothing to show. */
+export async function translateSentences(
+  lang: Language,
+  target: string,
+  sentences: string[]
+): Promise<string[]> {
+  return (await send({ type: 'translateSentences', lang, target, sentences })) as string[];
+}
+
 /** Split Korean texts into stems, particles and endings. */
 export async function analyzeKorean(texts: string[]): Promise<KoToken[][]> {
   return (await send({ type: 'analyzeKorean', texts })) as KoToken[][];

@@ -36,6 +36,9 @@ export const pageLearningLemmas: LemmaSpanMap = new Map();
 export const pageFamiliarLemmas: LemmaSpanMap = new Map();
 export const pageCommonLemmas: LemmaTextMap = new Map();
 
+// Text that the highlighter has found but not yet split into words
+export const waitingTextNodes = new WeakSet<Node>();
+
 // Setters for mutable state (since we export lets)
 export function setCurrentLanguage(lang: Language): void {
   currentLanguage = lang;

@@ -38,3 +38,30 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Sentence translations: src/content/sentence-translations.ts puts one of these before each sentence */
+
+[data-vocab-sentence] {
+  display: block !important;
+}
+
+[data-vocab-sentence]:not([data-vocab-sentence=''])::before {
+  display: block;
+  padding-top: 0.5em;
+  content: attr(data-vocab-sentence) / '';
+  font: normal clamp(12px, 0.75em, 18px) / 1.3 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-indent: 0;
+  text-transform: none;
+  white-space: normal;
+  /* Lets the translation run in its own direction, such as Arabic */
+  unicode-bidi: plaintext;
+  color: #808080;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Every word is familiar now */
+[data-vocab-sentence-done]::before {
+  visibility: hidden;
+}

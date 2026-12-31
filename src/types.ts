@@ -8,6 +8,9 @@ export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 /** Supported languages */
 export type Language = 'en' | 'fr' | 'es' | 'ko';
 
+/** What translations are shown above */
+export type TranslationMode = 'words' | 'sentences';
+
 /** Word learning status */
 export type WordStatus = 'familiar' | 'learning';
 
@@ -116,6 +119,13 @@ export interface TranslateWordsRequest {
   words: string[];
 }
 
+export interface TranslateSentencesRequest {
+  type: 'translateSentences';
+  lang: Language;
+  target: string;
+  sentences: string[];
+}
+
 export interface AnalyzeKoreanRequest {
   type: 'analyzeKorean';
   texts: string[];
@@ -127,10 +137,11 @@ export type WorkerRequest =
   | ExportBackupRequest
   | ImportBackupRequest
   | TranslateWordsRequest
+  | TranslateSentencesRequest
   | AnalyzeKoreanRequest;
 
-/** What a request can return: an import summary, translations by word, or analyzed texts */
-export type WorkerResult = ImportSummary | Record<string, string> | KoToken[][];
+/** What a request can return: an import summary, translations by word or in order, or analyzed texts */
+export type WorkerResult = ImportSummary | Record<string, string> | string[] | KoToken[][];
 
 /** Errors don't survive message passing, so the worker replies with an envelope */
 export type WorkerReply =

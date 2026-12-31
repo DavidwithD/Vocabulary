@@ -34,6 +34,7 @@ import {
   refreshHighlighting,
   createWordSpan,
 } from './highlighter';
+import { getSentenceError, queueSentencesWith, setSentenceLanguage } from './sentence-translations';
 import { getTranslationError, queueTranslation, setTargetLanguage } from './translations';
 
 // Changes shown on this page that the service worker hasn't confirmed yet
@@ -125,6 +126,7 @@ function promoteToFamiliar(lemma: string): void {
   saveWord(lemma, 'familiar', familiarWordSet);
   moveSpans(lemma, pageLearningLemmas, pageFamiliarLemmas,
     FAMILIAR_CLASS, { bg: '', color: '', cursor: '' });
+  queueSentencesWith(lemma);
 }
 
 /**
@@ -137,6 +139,7 @@ function demoteToLearning(lemma: string): void {
   moveSpans(lemma, pageFamiliarLemmas, pageLearningLemmas,
     LEARNING_CLASS, { bg: '#fff3e0', color: '#e65100', cursor: 'pointer' });
   queueTranslation(lemma);
+  queueSentencesWith(lemma);
 }
 
 /**
@@ -184,6 +187,7 @@ function addCommonWordAsLearning(e: MouseEvent): void {
   }
   pageCommonLemmas.delete(lemma);
   queueTranslation(lemma);
+  queueSentencesWith(lemma);
 }
 
 // ============================================================
@@ -239,11 +243,14 @@ document.addEventListener('dblclick', (e: MouseEvent) => {
 // ============================================================
 
 async function applyTranslationSettings(): Promise<void> {
-  const { translationEnabled, translationLanguage } = await store.getMany([
+  const { translationEnabled, translationLanguage, translationMode } = await store.getMany([
     'translationEnabled',
     'translationLanguage',
+    'translationMode',
   ]);
-  setTargetLanguage(translationEnabled ? translationLanguage : null);
+  const language = translationEnabled ? translationLanguage : null;
+  setTargetLanguage(translationMode === 'words' ? language : null);
+  setSentenceLanguage(translationMode === 'sentences' ? language : null);
 }
 
 // Highlight dynamically added content (SPAs, infinite scroll, etc.)
@@ -366,8 +373,8 @@ store.subscribe((changes) => {
       return;
     }
 
-    // Translations turned on or off, or into another language, from popup
-    if (changes.translationEnabled || changes.translationLanguage) {
+    // Translations turned on or off, or shown in another language or way, from popup
+    if (changes.translationEnabled || changes.translationLanguage || changes.translationMode) {
       applyTranslationSettings();
       return;
     }
@@ -390,7 +397,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         unfamiliar: pageUnfamiliarLemmas.size,
         learning: pageLearningLemmas.size,
         familiar: pageFamiliarLemmas.size,
-        translationError: getTranslationError(),
+        translationError: getTranslationError() ?? getSentenceError(),
       });
     } else if (msg.type === 'getUnknownWords') {
       sendResponse({

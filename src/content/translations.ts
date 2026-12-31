@@ -3,34 +3,16 @@
 // ============================================================
 
 import { translateWords } from '../worker-client';
-import {
-  FAMILIAR_CLASS,
-  LEARNING_CLASS,
-  UNKNOWN_CLASS,
-  currentLanguage,
-  pageLearningLemmas,
-  pageUnfamiliarLemmas,
-} from './state';
+import { currentLanguage, pageLearningLemmas, pageUnfamiliarLemmas } from './state';
+import { FIRST_ROW_ATTR, findTextBlock, hasNestedText, isRunningText } from './text-blocks';
 
 // Drawn by content/translations.css, so the page's own text stays unchanged
 const TRANSLATION_ATTR = 'data-vocab-translation';
 const ROWS_ATTR = 'data-vocab-rows';
-const FIRST_ROW_ATTR = 'data-vocab-first-row';
 
 const BATCH_SIZE = 50; // Words per request, so the first ones show early
 const MIN_LINE_HEIGHT = 2.1; // Keep equal to line-height in content/translations.css
 const FIRST_ROW_ROOM = 0.5; // In em; keep equal to padding-top in content/translations.css
-
-// Taller rows would break these
-const TIGHT_SELECTOR =
-  'nav, button, label, pre, code, [role="navigation"], [role="button"], [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"]';
-const TEXT_BLOCK_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table-cell', 'inline-block']);
-const ITEM_CONTAINER_RE = /flex|grid/;
-const PROSE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6';
-const OUT_OF_FLOW_POSITIONS = new Set(['absolute', 'fixed']); // These take no room from other items
-const HIGHLIGHT_SELECTOR = [FAMILIAR_CLASS, UNKNOWN_CLASS, LEARNING_CLASS].map((name) => `.${name}`).join();
-const LETTER_OR_DIGIT_RE = /[\p{L}\p{N}]/u; // Separators such as "|" have neither
-const INLINE_DISPLAY_RE = /^(inline|ruby|contents|none)/;
 
 let targetLanguage: string | null = null; // null while translations are off
 const translations = new Map<string, string>();
@@ -42,111 +24,8 @@ function translationKey(lemma: string): string {
   return `${currentLanguage}:${targetLanguage}:${lemma}`;
 }
 
-/** The text and elements directly inside an element that hold words, so no separators or comments. */
-function getContentNodes(el: Element): Node[] {
-  return [...el.childNodes].filter(
-    (node) =>
-      (node instanceof Element || node.nodeType === Node.TEXT_NODE) &&
-      LETTER_OR_DIGIT_RE.test(node.textContent ?? '')
-  );
-}
-
-/** Whether a node is running text. Highlighting has already wrapped most words in spans. */
-function isPlainText(node: Node): boolean {
-  return !(node instanceof Element) || node.matches(HIGHLIGHT_SELECTOR);
-}
-
-/** Whether a node is an inline-block, or inline elements around nothing but one. */
-function isWrappedInlineBlock(node: Node): boolean {
-  if (!(node instanceof Element)) return false;
-  const { display } = getComputedStyle(node);
-  if (display !== 'inline') return display === 'inline-block';
-  const content = getContentNodes(node);
-  return content.length === 1 && isWrappedInlineBlock(content[0]);
-}
-
-/** Whether an inline-block looks like a button, badge or menu item rather than running text. */
-function isInlineControl(el: HTMLElement): boolean {
-  // The first-row padding is ours, and only added to text
-  if (!el.hasAttribute(FIRST_ROW_ATTR) && parseFloat(getComputedStyle(el).paddingTop) > 0) return true;
-  let item: Element = el;
-  let parent = el.parentElement;
-  while (parent && getComputedStyle(parent).display === 'inline' && getContentNodes(parent).length === 1) {
-    item = parent;
-    parent = parent.parentElement;
-  }
-  if (!parent) return false;
-  const siblings = getContentNodes(parent).filter((node) => node !== item);
-  // Beside plain text it is part of a sentence, such as a marked keyword
-  return !siblings.some(isPlainText) && siblings.some(isWrappedInlineBlock);
-}
-
-/** Find the block that lays out this word's row, or null if it is inside a tight element. */
-function findTextBlock(span: HTMLElement): HTMLElement | null {
-  if (span.closest(TIGHT_SELECTOR)) return null;
-  let innerInlineBlock: HTMLElement | null = null;
-  let block = span.parentElement;
-  for (; block; block = block.parentElement) {
-    const { display } = getComputedStyle(block);
-    if (display === 'inline-block') {
-      // Some sites wrap whole paragraphs in inline-blocks, and marked words in more of them
-      if (isInlineControl(block)) return null;
-      innerInlineBlock ??= block;
-    } else if (display !== 'inline') break;
-  }
-  return innerInlineBlock ?? block;
-}
-
-function isLineClamped(block: HTMLElement): boolean {
-  for (let el: HTMLElement | null = block; el; el = el.parentElement) {
-    if (getComputedStyle(el).webkitLineClamp !== 'none') return true;
-  }
-  return false;
-}
-
-/** Whether the block holds text that would inherit taller rows without being part of its rows. */
-function hasNestedText(block: HTMLElement): boolean {
-  return [...block.querySelectorAll('*')].some((el) => {
-    const { display } = getComputedStyle(el);
-    if (display === 'inline') return false;
-    if (INLINE_DISPLAY_RE.test(display) && !el.matches(TIGHT_SELECTOR)) return false;
-    return !!el.textContent?.trim();
-  });
-}
-
-/** Whether this is article text with the other items above and below it, not beside it. */
-function isStackedProse(block: HTMLElement): boolean {
-  if (!block.matches(PROSE_SELECTOR)) return false;
-  const { top, bottom } = block.getBoundingClientRect();
-  let hasStackedItem = false;
-  // An item beside this one can be anywhere in the container, not only next to it in the HTML
-  for (const item of block.parentElement?.children ?? []) {
-    const other = item.getBoundingClientRect();
-    if (item === block || other.height === 0) continue;
-    // Positions are fractional, so neighbours may overlap by less than a pixel
-    if (other.bottom <= top + 1 || other.top >= bottom - 1) hasStackedItem = true;
-    else if (!OUT_OF_FLOW_POSITIONS.has(getComputedStyle(item).position)) return false;
-  }
-  return hasStackedItem;
-}
-
-/** Whether the block, or one that an inline-block sits in, is truncated or a flex or grid item. */
-function isInTightRow(block: HTMLElement): boolean {
-  for (let el: HTMLElement | null = block; el; el = el.parentElement) {
-    const { display, textOverflow } = getComputedStyle(el);
-    if (display === 'inline') continue;
-    if (textOverflow === 'ellipsis') return true;
-    if (display === 'inline-block') continue;
-    const parent = el.parentElement;
-    return !!parent && ITEM_CONTAINER_RE.test(getComputedStyle(parent).display) && !isStackedProse(el);
-  }
-  return false;
-}
-
 function canShowTranslations(block: HTMLElement): boolean {
-  if (!TEXT_BLOCK_DISPLAYS.has(getComputedStyle(block).display)) return false;
-  if (isInTightRow(block) || isLineClamped(block)) return false;
-  return !needsTallerRows(block) || !hasNestedText(block);
+  return isRunningText(block) && (!needsTallerRows(block) || !hasNestedText(block));
 }
 
 function needsTallerRows(block: HTMLElement): boolean {
@@ -179,7 +58,7 @@ function showTranslations(lemmas: string[]): void {
     for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
       for (const span of map.get(lemma) ?? []) {
         if (!span.isConnected || span.hasAttribute(TRANSLATION_ATTR)) continue;
-        const block = findTextBlock(span);
+        const block = findTextBlock(span.parentElement);
         if (!block) continue;
         if (!blocks.has(block)) blocks.set(block, canShowTranslations(block));
         if (blocks.get(block)) words.push([span, text]);

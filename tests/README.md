@@ -29,6 +29,8 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **translate.test.ts** — Cleaning, caching and retrying translations
 - **interactions.test.ts** — Double-clicking a common word, without a text selection
 - **translations.test.ts** — Failed requests, and which blocks get translations
+- **sentences.test.ts** — Splitting text into sentences
+- **sentence-translations.test.ts** — Sentences on their own lines, and failed requests
 - **popup-translation.test.ts** — Saving the translation settings in the popup
 - **translation-languages.test.ts** — Matching the browser's language
 

@@ -16,7 +16,7 @@ import { createBackup, isBackupDue, isEmpty, LANGUAGES, parseBackup } from './ba
 import { downloadJson, onDownloadSaved } from './download';
 import { analyzeKorean } from './korean';
 import { createQueue } from './queue';
-import { translateWords } from './translate';
+import { translateSentences, translateWords } from './translate';
 import { getStatus, mergeWords, missingFromHistory, withStatus } from './word-list';
 
 const BACKUP_ALARM = 'backup-check';
@@ -107,6 +107,8 @@ function handleRequest(request: WorkerRequest): Promise<WorkerResult | void> {
       return enqueueWrite(() => importBackup(request.text));
     case 'translateWords':
       return translateWords(request.lang, request.target, request.words);
+    case 'translateSentences':
+      return translateSentences(request.lang, request.target, request.sentences);
     case 'analyzeKorean':
       return analyzeKorean(request.texts);
   }
