@@ -45,4 +45,19 @@ describe('the Japanese dictionary', () => {
     expect(stored.size).toBe(0);
     await expect(readDictionaryFile('tid.dat.gz')).rejects.toThrow('missing');
   });
+
+  it('reports no progress after a file failed', async () => {
+    let slowFile!: ReadableStreamDefaultController<Uint8Array>;
+    stubDownload((url) => {
+      if (url.endsWith('/tid.dat.gz')) return new Response('Busy', { status: 503 });
+      if (url.endsWith('/cc.dat.gz')) return new Response(new ReadableStream({ start: (c) => void (slowFile = c) }));
+      return makeFile(url);
+    });
+    const onProgress = vi.fn();
+    await expect(downloadDictionary(onProgress)).rejects.toThrow('503');
+    onProgress.mockClear();
+    slowFile.enqueue(new Uint8Array(10));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(onProgress).not.toHaveBeenCalled();
+  });
 });

@@ -53,13 +53,19 @@ async function downloadFile(name: string, signal: AbortSignal, onBytes: (count: 
 export async function downloadDictionary(onProgress: (fraction: number) => void): Promise<void> {
   if (!(await isDictionaryMissing())) return;
   onProgress(0); // Connecting can take a while
-  const signal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
+  const failure = new AbortController();
+  const signal = AbortSignal.any([failure.signal, AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)]);
   let bytes = 0;
   const onBytes = (count: number) => {
+    if (failure.signal.aborted) return;
     bytes += count;
     onProgress(Math.min(1, bytes / TOTAL_BYTES));
   };
-  const files = await Promise.all(FILE_NAMES.map((name) => downloadFile(name, signal, onBytes)));
+  const downloads = FILE_NAMES.map((name) => downloadFile(name, signal, onBytes));
+  const files = await Promise.all(downloads).catch((error) => {
+    failure.abort(); // or the other files would go on, and report progress after the error
+    throw error;
+  });
   const cache = await caches.open(CACHE_NAME);
   await Promise.all(files.map((file, i) => cache.put(getUrl(FILE_NAMES[i]), new Response(file))));
 }

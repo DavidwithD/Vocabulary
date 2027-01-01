@@ -22,7 +22,7 @@ import { divideTerms, hasJapanese } from './lemmatizer-ja';
 import { hasKorean, withWordStart } from './lemmatizer-ko';
 import { queueSentences, removeSentences } from './sentence-translations';
 import { CONTINUED_ATTR, queueTranslation, removeTranslations } from './translations';
-import { EDITABLE_SELECTOR } from './text-blocks';
+import { EDITABLE_SELECTOR, isInlineControl } from './text-blocks';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
@@ -392,10 +392,19 @@ async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<v
   });
 }
 
-/** The closest element around a text node that is on its own lines. */
+/** Whether the text of an element is apart from the text around it, as in a block or a menu item. */
+function isSeparate(el: Element): boolean {
+  // The brackets around a reading are hidden, but don't divide the line
+  if (el.matches(FURIGANA_SELECTOR)) return false;
+  const { display } = getComputedStyle(el);
+  if (display === 'inline-block') return el instanceof HTMLElement && isInlineControl(el);
+  return SEPARATE_DISPLAY_RE.test(display);
+}
+
+/** The closest element around a text node that is apart from the text around it. */
 function getLineBlock(node: Text): Element | null {
   let el = node.parentElement;
-  while (el && !SEPARATE_DISPLAY_RE.test(getComputedStyle(el).display)) el = el.parentElement;
+  while (el && !isSeparate(el)) el = el.parentElement;
   return el;
 }
 
@@ -406,8 +415,7 @@ function isSameLine(node: Text, next: Text): boolean {
   walker.currentNode = node;
   while (walker.nextNode() && walker.currentNode !== next) {
     const el = walker.currentNode;
-    if (!(el instanceof Element) || el.matches(FURIGANA_SELECTOR)) continue;
-    if (el.tagName === 'BR' || SEPARATE_DISPLAY_RE.test(getComputedStyle(el).display)) return false;
+    if (el instanceof Element && (el.tagName === 'BR' || isSeparate(el))) return false;
   }
   return true;
 }

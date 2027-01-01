@@ -27,6 +27,7 @@ function showPage(html: string): string {
 const getSpans = () => [...document.querySelectorAll<HTMLElement>('span[data-lemma]')];
 const getWords = () => getSpans().map((span) => `${span.textContent}:${span.dataset.lemma}`);
 
+const INLINE_BLOCK = 'style="display: inline-block"';
 const FURIGANA = '<p><ruby>食<rp>(</rp><rt>た</rt><rp>)</rp></ruby>べます</p>';
 
 describe('Japanese words across elements', () => {
@@ -36,6 +37,12 @@ describe('Japanese words across elements', () => {
     ['a marked part', '<p><b>誕生</b>日に</p>', ['誕生:誕生日', '日:誕生日']],
     ['but not over a line break', '<p>誕生<br>日本</p>', ['誕生:誕生', '日本:日本']],
     ['but not over blocks', '<p>誕生</p><p>日本</p>', ['誕生:誕生', '日本:日本']],
+    ['a marked inline-block', `<p><b ${INLINE_BLOCK}>誕生</b>日に</p>`, ['誕生:誕生日', '日:誕生日']],
+    [
+      'but not over menu items',
+      `<ul><li ${INLINE_BLOCK}>日本</li><li ${INLINE_BLOCK}>人気</li></ul>`,
+      ['日本:日本', '人気:人気'],
+    ],
     ['but not from a nested block', '<div>誕生<p>日本</p></div>', ['誕生:誕生', '日本:日本']],
   ])('are found with %s', async (_name, html, words) => {
     const text = showPage(html);
@@ -46,6 +53,12 @@ describe('Japanese words across elements', () => {
   it('stay whole where the text is processed in chunks', async () => {
     showPage(`<p>${'<i>、</i>'.repeat(49)}<b>食</b>べます</p><p>学校</p>`);
     await vi.waitFor(() => expect(getWords()).toEqual(['食:食べる', 'べます:食べる', '学校:学校']));
+  });
+
+  it('stay whole where a chunk ends at the hidden brackets of furigana', async () => {
+    const hidden = FURIGANA.replaceAll('<rp>', '<rp style="display: none">');
+    showPage(hidden.replace('<p>', `<p>${'<i>、</i>'.repeat(49)}`));
+    await vi.waitFor(() => expect(getWords()).toEqual(['食:食べる', 'べます:食べる']));
   });
 
   it('show their translation once', async () => {

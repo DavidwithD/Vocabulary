@@ -10,7 +10,8 @@ function stubComputedStyle(): void {
   const original = window.getComputedStyle.bind(window);
   vi.stubGlobal('getComputedStyle', (el: HTMLElement) => {
     const { display, textOverflow, paddingTop, whiteSpace } = original(el);
-    return { display: display || 'inline', textOverflow, paddingTop, whiteSpace, webkitLineClamp: 'none' };
+    const shown = el.matches('ruby') ? 'ruby' : display || 'inline';
+    return { display: shown, textOverflow, paddingTop, whiteSpace, webkitLineClamp: 'none' };
   });
 }
 
@@ -87,6 +88,11 @@ describe('sentence translations', () => {
       'a sentence without the readings above its words',
       '<p><ruby>本<rt>ほん</rt></ruby>を<i>読む</i>。</p>',
       '<p>[de: 本を読む。]<ruby>本<rt>ほん</rt></ruby>を<i>読む</i>。</p>',
+    ],
+    [
+      'a sentence whose only highlighted word has a reading above it',
+      '<p><ruby><i>本</i><rt>ほん</rt></ruby>を読む。</p>',
+      '<p>[de: 本を読む。]<ruby><i>本</i><rt>ほん</rt></ruby>を読む。</p>',
     ],
     [
       'a sentence after a footnote',

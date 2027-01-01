@@ -45,9 +45,21 @@ describe('Japanese base forms', () => {
     expect(await getWords(text)).toEqual([]);
   });
 
-  it.each(['雨が\n降る 😀学校　へ、行った。', 'Webサイトを「見た」！', '  '])('keeps all of the text: %j', async (text) => {
+  it.each(['雨が\n降る 😀学校　へ、行った。', 'Webサイトを「見た」！', '  ', '日本\ud83d…学校\0へ'])('keeps all of the text: %j', async (text) => {
     const terms = await parse(text);
     expect(terms.map((term) => term.text).join('')).toBe(text);
+  });
+
+  it('finds the words beside half of an emoji', async () => {
+    expect(await getWords('学校\ud83d')).toEqual(['学校']);
+  });
+
+  it('finds the same words in a long text without 。, in a reasonable time', async () => {
+    const sentence = '学校で友達と話した！';
+    const words = await getWords(sentence);
+    const start = performance.now();
+    expect(await getWords(sentence.repeat(5000))).toEqual(Array(5000).fill(words).flat());
+    expect(performance.now() - start).toBeLessThan(5000); // 15 s or more if analyzed as one piece
   });
 
   it('handles an empty analysis', async () => {
