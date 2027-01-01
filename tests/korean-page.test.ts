@@ -2,7 +2,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { analyzeKorean } from '../src/worker-client';
 import { highlightWords, removeHighlights } from '../src/content/highlighter';
-import { pageUnfamiliarLemmas, setCommonWords, setCurrentLanguage } from '../src/content/state';
+import { pageUnfamiliarLemmas, setCommonWords, setCurrentLanguage, waitingTextNodes } from '../src/content/state';
 import { analyze, wordData } from './korean-parser';
 
 vi.mock('../src/worker-client', () => ({ analyzeKorean: vi.fn(), translateWords: vi.fn() }));
@@ -78,6 +78,23 @@ describe('Korean highlighting', () => {
     removeHighlights(document.body);
     highlightWords(document.body);
     await vi.waitFor(() => expect(getSpans()).toHaveLength(4));
+  });
+
+  it('keeps text waiting when an older analysis arrives after highlighting started again', async () => {
+    const finish: (() => void)[] = [];
+    request.mockImplementation(async (texts) => {
+      await new Promise<void>((resolve) => finish.push(resolve));
+      return analyze(texts);
+    });
+    showPage('<p>학교</p>');
+    const text = document.querySelector('p')!.firstChild!;
+    removeHighlights(document.body);
+    highlightWords(document.body);
+    finish[0]();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(waitingTextNodes.has(text)).toBe(true);
+    finish[1]();
+    await vi.waitFor(() => expect(getSpans()).toHaveLength(1));
   });
 
   it('asks once more if the service worker stopped', async () => {

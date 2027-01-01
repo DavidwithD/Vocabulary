@@ -84,9 +84,12 @@ export function findTextBlock(parent: HTMLElement | null): HTMLElement | null {
 /** Find the block that holds the whole sentence of a word in `parent`, or null as for findTextBlock. */
 export function findSentenceBlock(parent: HTMLElement | null): HTMLElement | null {
   let block = findTextBlock(parent);
-  // An inline-block beside plain text is only a part of the sentence, such as a marked keyword
-  while (block && getComputedStyle(block).display === 'inline-block' && getSiblingContent(block).some(isPlainText)) {
-    block = findTextBlock(block.parentElement);
+  let el = block;
+  while (el && getComputedStyle(el).display === 'inline-block') {
+    const outer = findTextBlock(el.parentElement);
+    // An inline-block beside plain text is only a part of the sentence, such as a marked keyword
+    if (getSiblingContent(el).some(isPlainText)) block = outer;
+    el = outer;
   }
   return block;
 }

@@ -103,6 +103,31 @@ describe('sentence translations', () => {
       '<p>A <span style="display:inline-block"><i>cat</i></span> sat.</p>',
       '<p>[de: A cat sat.]A <span style="display:inline-block"><i>cat</i></span> sat.</p>',
     ],
+    [
+      'the whole sentence around a word in nested inline-blocks',
+      '<p>A <span style="display:inline-block"><span style="display:inline-block"><i>cat</i></span></span> sat.</p>',
+      '<p>[de: A cat sat.]A <span style="display:inline-block"><span style="display:inline-block"><i>cat</i></span></span> sat.</p>',
+    ],
+    [
+      'a sentence after a break inside an element',
+      '<p>We left.<b><br>A <i>cat</i> sat.</b></p>',
+      '<p>[]We left.<b><br>[de: A cat sat.]A <i>cat</i> sat.</b></p>',
+    ],
+    [
+      'a sentence after a footnote without a link',
+      '<p>We left.<sup>1</sup> A <i>cat</i> sat.</p>',
+      '<p>[]We left.<sup>1</sup> [de: A cat sat.]A <i>cat</i> sat.</p>',
+    ],
+    [
+      'a sentence after a footnote inside a link',
+      '<p>We left.<a><sup>1</sup></a> A <i>cat</i> sat.</p>',
+      '<p>[]We left.<a><sup>1</sup></a> [de: A cat sat.]A <i>cat</i> sat.</p>',
+    ],
+    [
+      'an exponent as part of its sentence',
+      '<p>A <i>flat</i> of 10 m<sup>2</sup> is small.</p>',
+      '<p>[de: A flat of 10 m2 is small.]A <i>flat</i> of 10 m<sup>2</sup> is small.</p>',
+    ],
   ])('shows %s', async (_name, html, expected) => {
     const { setSentenceLanguage, removeSentences } = await openPage(html);
     const text = document.body.textContent;
@@ -160,6 +185,17 @@ describe('sentence translations', () => {
     expect(request).toHaveBeenCalledOnce();
   });
 
+  it('shows the first sentences of a long block before the rest is translated', async () => {
+    const lines = Array.from({ length: 11 }, (_, i) => `<i>word${i}</i>.`);
+    const { setSentenceLanguage } = await openPage(`<div>${lines.join('<br>')}</div>`);
+    request
+      .mockImplementationOnce(async (_lang, target, texts) => texts.map((text) => `${target}: ${text}`))
+      .mockReturnValueOnce(new Promise(() => {}));
+    setSentenceLanguage('de');
+    await vi.waitFor(() => expect(shownPage()).toContain('[de: word9.]'));
+    expect(shownPage()).toContain('[]<i>word10</i>');
+  });
+
   it('waits until the highlighter is done with a block', async () => {
     const page = await openPage('<p><i>One</i>. Two. Three.</p>');
     const block = document.querySelector('p')!;
@@ -192,6 +228,19 @@ describe('failed sentence requests', () => {
     });
     setSentenceLanguage('de');
     await vi.waitFor(() => expect(shownPage()).toBe('<p><i>cat</i></p><p>[de: dog]<i>dog</i></p>'));
+    expect(getSentenceError()).toBe('bad text');
+  });
+
+  it('still shows the other sentences of the block', async () => {
+    const { setSentenceLanguage, getSentenceError } = await openPage('<p>A <i>cat</i> sat. A <i>dog</i> ran.</p>');
+    request.mockImplementation(async (_lang, target, texts) => {
+      if (texts.some((text) => text.includes('cat'))) throw new Error('bad text');
+      return texts.map((text) => `${target}: ${text}`);
+    });
+    setSentenceLanguage('de');
+    await vi.waitFor(() =>
+      expect(shownPage()).toBe('<p>[]A <i>cat</i> sat. [de: A dog ran.]A <i>dog</i> ran.</p>')
+    );
     expect(getSentenceError()).toBe('bad text');
   });
 

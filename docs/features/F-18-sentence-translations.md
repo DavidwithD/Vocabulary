@@ -24,15 +24,17 @@ Show each sentence on its own line, with a translation above those that have an 
 
 ### Loading
 
-Paragraphs are translated when they are within one screen of the visible part, because Chrome translates one text at a time and a long page would hold up the part being read. It also means that lines are usually added before they are visible.
+Paragraphs are translated when they are within one screen of the visible part, because Chrome translates one text at a time and a long page would hold up the part being read. It also means that lines are usually added before they are visible. A long paragraph is translated ten sentences at a time, so its first ones show early.
 
 ### Finding sentences
 
-`Intl.Segmenter` splits the text of a whole paragraph, so a sentence can run through links and other elements. Pieces are joined again after common abbreviations and initials ("Mr. Smith"), before a lowercase letter ("“Why?” she asked"), and when one has no letters ("1."). Footnote links are left out.
+`Intl.Segmenter` splits the text of a whole paragraph, so a sentence can run through links and other elements. Pieces are joined again after common abbreviations and initials ("Mr. Smith"), before a lowercase letter ("“Why?” she asked"), and when one has no letters ("1."). Footnote numbers are left out. After a single capital letter, a common first word such as "He" or "Then" starts a new sentence, so "in the U.S. He" is split but "J. Smith" is not.
 
 ### Limits
 
 - Abbreviations that aren't in the list still end a sentence.
+- A sentence that ends in a single capital letter is joined with the next one if that starts with a less common word: "vitamin C. Dogs".
+- A large decorated first letter (drop cap) is shown at normal size while a paragraph has sentences on their own lines.
 - In an area that scrolls separately from the page, paragraphs are only translated once they are visible.
 
 ## Dependencies

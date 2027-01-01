@@ -4,9 +4,21 @@
 
 import type { Language } from '../types';
 
-// Intl.Segmenter also ends a sentence after these: "Mr. Smith", "J. Smith"
+// Intl.Segmenter also ends a sentence after these: "Mr. Smith"
 const ABBREVIATION_RE =
-  /(?<!\p{L})(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|Gen|Rep|Sen|Capt|Lt|Col|Sgt|Rev|Mme|Mlle|MM|Sra|Srta|Dña|Ud|Uds|\p{Lu})\.\s*$/u;
+  /(?<!\p{L})(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|Gen|Rep|Sen|Capt|Lt|Col|Sgt|Rev|Mme|Mlle|MM|Sra|Srta|Dña|Ud|Uds)\.\s*$/u;
+// "J. Smith", but "than I." and "the U.S." look the same, so the next word decides
+const INITIAL_RE = /(?<!\p{L})\p{Lu}\.\s*$/u;
+// Words that often start a sentence and are rarely names. Not "La" and "Le": "M. La Fontaine"
+const SENTENCE_START_RE = new RegExp(
+  `^\\P{L}*(${[
+    'The|A|An|He|She|It|They|We|You|I|This|That|These|Those|There|Then|His|Her|Its|Their|Our|My|Your',
+    'And|But|So|Or|If|When|While|After|Before|As|At|In|On|For|From|With|However|What|Why|How|Who|Where',
+    'Il|Elle|Ils|Elles|Nous|Vous|Je|Tu|Les|Un|Une|Ce|Cette|Ces|Et|Mais|Puis|Dans|En|Pour',
+    'El|Él|Ella|Ellos|Ellas|Los|Las|Una|Yo|Nosotros|Esto|Este|Esta|Pero|Entonces|Y',
+  ].join('|')})(?![\\p{L}.])`,
+  'u'
+);
 const LETTER_RE = /\p{L}/u;
 const LOWERCASE_START_RE = /^\P{L}*\p{Ll}/u;
 
@@ -14,7 +26,8 @@ const LOWERCASE_START_RE = /^\P{L}*\p{Ll}/u;
 function belongTogether(segment: string, next: string): boolean {
   if (segment.endsWith('\n')) return false;
   if (!LETTER_RE.test(segment) || !LETTER_RE.test(next)) return true;
-  return ABBREVIATION_RE.test(segment) || LOWERCASE_START_RE.test(next);
+  if (ABBREVIATION_RE.test(segment) || LOWERCASE_START_RE.test(next)) return true;
+  return INITIAL_RE.test(segment) && !SENTENCE_START_RE.test(next);
 }
 
 /** Split text into sentences that add up to the same text. A line break always ends a sentence. */

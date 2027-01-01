@@ -22,6 +22,9 @@ const LINE_ATTR = 'data-vocab-sentence';
 const HIGHLIGHTED_SELECTOR = `.${UNKNOWN_CLASS}, .${LEARNING_CLASS}`;
 // Footnote numbers after a sentence would end up in the next one
 const SKIPPED_SELECTOR = 'script, style, noscript, sup:has(a)';
+const FOOTNOTE_RE = /^[\s\d,–\-[\]()*†‡]+$/;
+const SENTENCE_END_RE = /[.!?…]["'”’»)\]]*\s*$/;
+const BATCH_SIZE = 10; // Sentences per request, so the first ones of a long block show early
 const AHEAD = '100% 0px'; // Translate one screen ahead, so lines rarely move while they are visible
 
 interface Sentence {
@@ -46,16 +49,24 @@ function translationKey(sentence: string): string {
   return `${currentLanguage}:${targetLanguage}:${sentence}`;
 }
 
+/** Whether an element is a footnote number without a link of its own, unlike the 2 of "10 m²". */
+function isPlainFootnote(el: Element, before: Node | undefined): boolean {
+  return el.matches('sup') && FOOTNOTE_RE.test(el.textContent ?? '') && SENTENCE_END_RE.test(before?.textContent ?? '');
+}
+
 /** The text nodes of a block, and its <br> elements. */
 function getTextAndBreaks(block: HTMLElement): Node[] {
+  const nodes: Node[] = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
     acceptNode(node) {
       if (!(node instanceof Element) || node.tagName === 'BR') return NodeFilter.FILTER_ACCEPT;
-      const isSkipped = node.matches(SKIPPED_SELECTOR) || getComputedStyle(node).display === 'none';
+      const isSkipped =
+        node.matches(SKIPPED_SELECTOR) ||
+        isPlainFootnote(node, nodes[nodes.length - 1]) ||
+        getComputedStyle(node).display === 'none';
       return isSkipped ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
     },
   });
-  const nodes: Node[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   return nodes;
 }
@@ -102,7 +113,8 @@ function getLine(block: HTMLElement, { node, offset }: Sentence): HTMLElement {
   let first: Node = offset > 0 ? node.splitText(offset) : node;
   const isFirstInParent = () => {
     let previous = first.previousSibling;
-    while (previous && !isLine(previous) && !previous.textContent?.trim()) previous = previous.previousSibling;
+    const isEmpty = (node: Node) => !isLine(node) && node.nodeName !== 'BR' && !node.textContent?.trim();
+    while (previous && isEmpty(previous)) previous = previous.previousSibling;
     return !previous;
   };
   while (first.parentElement && first.parentElement !== block && isFirstInParent()) first = first.parentElement;
@@ -148,7 +160,24 @@ async function fetchMissing(sentences: string[]): Promise<void> {
   keys.forEach((key, i) => translations.set(key, result[i]));
 }
 
-/** Translate and show one block. A failure is kept for the popup, so other blocks still run. */
+/** Translate sentences. A failure is kept for the popup, so other sentences still run. */
+async function translateBatch(sentences: string[]): Promise<void> {
+  const pair = translationKey('');
+  try {
+    await fetchMissing(sentences);
+  } catch {
+    // Try again, since Chrome may stop the service worker during a request.
+    // One by one, so a sentence that can't be translated doesn't hold back the others.
+    for (const sentence of sentences) {
+      if (pair !== translationKey('')) return;
+      await fetchMissing([sentence]).catch((error: Error) => {
+        if (pair === translationKey('')) lastError = error.message;
+      });
+    }
+  }
+}
+
+/** Translate and show one block. */
 async function translateBlock(block: HTMLElement): Promise<void> {
   // The highlighter queues the block again when it is done with it
   if (!block.isConnected || isWaitingForHighlights(block)) return;
@@ -156,15 +185,15 @@ async function translateBlock(block: HTMLElement): Promise<void> {
   const sentences = readSentences(block)
     .filter(({ hasHighlight }) => hasHighlight)
     .map(({ text }) => text);
-  try {
-    // Try twice, since Chrome may stop the service worker during a request
-    await fetchMissing(sentences).catch(() => fetchMissing(sentences));
-  } catch (error) {
-    if (pair === translationKey('')) lastError = (error as Error).message;
-  }
-  // The page or the settings may have changed while waiting
-  if (pair !== translationKey('') || !block.isConnected || isWaitingForHighlights(block)) return;
-  showSentences(block);
+  let start = 0;
+  // Runs at least once, since a block without highlighted words may still have old translations
+  do {
+    await translateBatch(sentences.slice(start, start + BATCH_SIZE));
+    // The page or the settings may have changed while waiting
+    if (pair !== translationKey('') || !block.isConnected || isWaitingForHighlights(block)) return;
+    showSentences(block);
+    start += BATCH_SIZE;
+  } while (start < sentences.length);
 }
 
 async function flushBlocks(): Promise<void> {

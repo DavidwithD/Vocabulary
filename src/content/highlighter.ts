@@ -404,6 +404,8 @@ export function highlightWords(root: Element | Document): void {
     if (currentLanguage === 'ko') {
       // One failure must not keep the rest of the page from being highlighted
       await processKoreanTextNodes(chunk, run).catch((error) => console.error('Korean analysis failed:', error));
+      // A newer run is waiting for the same text
+      if (run !== highlightRun) return;
     } else {
       processTextNodes(chunk);
     }
