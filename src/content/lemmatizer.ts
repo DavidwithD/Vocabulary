@@ -1,12 +1,13 @@
 // ============================================================
-// Lemmatization — dispatches to English (compromise.js) or French/Spanish (rule-based), or Korean (analyzed in the service worker)
+// Lemmatization — dispatches to English (compromise.js) or French/Spanish (rule-based), or Korean/Japanese (analyzed in the service worker)
 // ============================================================
 
-import type { CoarsePOS, KoToken, LemmatizedTerm, LemmaMatrixTerm } from '../types';
+import type { CoarsePOS, JaToken, KoToken, LemmatizedTerm, LemmaMatrixTerm } from '../types';
 import { currentLanguage } from './state';
 import { lemmatizeFr } from './lemmatizer-fr';
 import { lemmatizeEs } from './lemmatizer-es';
 import { createKoParser } from './lemmatizer-ko';
+import { createJaParser } from './lemmatizer-ja';
 import nlp from 'compromise';
 
 /**
@@ -113,11 +114,20 @@ export function lemmatizeKo(text: string, before: string, tokens: KoToken[]): Le
   return koParser(text, before, tokens);
 }
 
+let jaParser: ReturnType<typeof createJaParser> | undefined;
+
+/** Turn the analysis of a Japanese text into terms. */
+export function lemmatizeJa(tokens: JaToken[]): LemmatizedTerm[] {
+  // Built on first use, as for Korean
+  jaParser ??= createJaParser(Object.values(CEFR_WORDS_JA).flat());
+  return jaParser(tokens);
+}
+
 /**
  * Lemmatize a sentence dispatching to the correct language handler.
  * For English, uses lemmaMatrix (better accuracy with pre/post preservation).
  * For French/Spanish, falls back to word-by-word processing (no POS context).
- * Korean is analyzed in the service worker first; see lemmatizeKo.
+ * Korean and Japanese are analyzed in the service worker first; see lemmatizeKo and lemmatizeJa.
  *
  * Note: Return type varies by language:
  * - English: { text, lemma, pre, post }[]

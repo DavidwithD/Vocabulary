@@ -5,6 +5,7 @@
 import type {
   ChangeSource,
   ImportSummary,
+  JaToken,
   KoToken,
   Language,
   TrackedStatus,
@@ -60,4 +61,9 @@ export async function translateSentences(
 /** Split Korean texts into stems, particles and endings. */
 export async function analyzeKorean(texts: string[]): Promise<KoToken[][]> {
   return (await send({ type: 'analyzeKorean', texts })) as KoToken[][];
+}
+
+/** Split Japanese texts into words, particles and endings. */
+export async function analyzeJapanese(texts: string[]): Promise<JaToken[][]> {
+  return (await send({ type: 'analyzeJapanese', texts })) as JaToken[][];
 }

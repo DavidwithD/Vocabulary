@@ -1,7 +1,7 @@
 {
   "name": "vocabulary-builder",
   "version": "1.2.0",
-  "description": "A Chrome extension to help you build your vocabulary in English, French, Spanish, and Korean.",
+  "description": "A Chrome extension to help you build your vocabulary in English, French, Spanish, Korean, and Japanese.",
   "type": "module",
   "scripts": {
     "build": "rollup -c",
@@ -11,6 +11,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@patdx/kuromoji": "^1.0.4",
     "@rollup/plugin-node-resolve": "^15.2.3",
     "@rollup/plugin-typescript": "^11.1.6",
     "@types/chrome": "^0.0.270",

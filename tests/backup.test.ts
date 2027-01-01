@@ -8,7 +8,7 @@ import {
 import type { WordEvent } from '../src/types';
 
 const DAY = 24 * 60 * 60 * 1000;
-const noWords = { en: [], fr: [], es: [], ko: [] };
+const noWords = { en: [], fr: [], es: [], ko: [], ja: [] };
 const event: WordEvent = {
   id: 'a',
   time: 1,
@@ -28,8 +28,8 @@ describe('parseBackup', () => {
   it('reads back an exported file', () =>
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup));
 
-  it('reads a file from before Korean was added', () => {
-    const { ko: _ko, ...words } = backup.words;
+  it('reads a file from before Korean and Japanese were added', () => {
+    const { ko: _ko, ja: _ja, ...words } = backup.words;
     expect(parseBackup(JSON.stringify({ ...backup, words }))).toEqual(backup);
   });
 

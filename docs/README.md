@@ -1,6 +1,6 @@
 # Vocabulary Builder
 
-A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, and **Korean** by maintaining a personal word list per language and highlighting unfamiliar words (in all their forms) on any web page.
+A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, **Korean**, and **Japanese** by maintaining a personal word list per language and highlighting unfamiliar words (in all their forms) on any web page.
 
 ## Docs
 

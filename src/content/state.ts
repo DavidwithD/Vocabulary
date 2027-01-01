@@ -9,7 +9,7 @@ import type {
   CefrWordData,
   WordSetsResult,
 } from '../types';
-// CEFR_WORDS, CEFR_LEVELS, CEFR_WORDS_FR, CEFR_WORDS_ES, CEFR_WORDS_KO are global variables
+// CEFR_WORDS, CEFR_LEVELS, CEFR_WORDS_FR, CEFR_WORDS_ES, CEFR_WORDS_KO, CEFR_WORDS_JA are global variables
 // loaded from data/*.js files before this bundle runs (see manifest.json)
 
 export const FAMILIAR_CLASS = 'vocab-builder-word'; // Familiar words (not visually highlighted)
@@ -79,6 +79,8 @@ export function buildCommonWordsSet(cefrLevel: CefrLevel): void {
       ? CEFR_WORDS_ES
       : currentLanguage === 'ko'
       ? CEFR_WORDS_KO
+      : currentLanguage === 'ja'
+      ? CEFR_WORDS_JA
       : CEFR_WORDS;
   if (!source) return;
 

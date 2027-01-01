@@ -1,6 +1,6 @@
 # Vocabulary Builder
 
-A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, and **Korean** by highlighting unfamiliar words on any web page.
+A Chrome extension that helps users build vocabulary in **English**, **French**, **Spanish**, **Korean**, and **Japanese** by highlighting unfamiliar words on any web page.
 
 - 🟣 **Lavender** — unfamiliar words (click to add to learning list)
 - 🟠 **Amber** — learning words (click to mark as familiar)
@@ -47,6 +47,7 @@ src/                    # TypeScript source
     lemmatizer-fr.ts    # French lemmatizer
     lemmatizer-es.ts    # Spanish lemmatizer
     lemmatizer-ko.ts    # Korean words, from the analysis in background/korean.ts
+    lemmatizer-ja.ts    # Japanese words, from the analysis in background/japanese.ts
   background/           # Service worker: saves words, history and backups
   storage/              # chrome.storage and IndexedDB wrappers
   worker-client.ts      # Requests to the service worker
@@ -79,3 +80,4 @@ See [docs/README.md](docs/README.md) for:
 - **Chrome Extension Manifest V3**
 - **compromise.js** — English NLP/lemmatization
 - **garu-ko** — Korean analysis; its [licenses](https://github.com/ongjin/garu) are copied to `dist/garu-ko-licenses`
+- **kuromoji** — Japanese analysis; its license is copied to `dist/kuromoji-license`, and its dictionary is downloaded when Japanese is chosen

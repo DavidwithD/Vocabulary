@@ -28,6 +28,9 @@ declare global {
   /** CEFR word data for Korean (loaded from data/cefr-words-ko.js) */
   const CEFR_WORDS_KO: CefrWordData;
 
+  /** CEFR word data for Japanese (loaded from data/cefr-words-ja.js) */
+  const CEFR_WORDS_JA: CefrWordData;
+
   /** Chrome's built-in translator, missing before Chrome 138 */
   type TranslatorAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
 

@@ -20,10 +20,10 @@ import { EDITABLE_SELECTOR, findSentenceBlock, hasNestedText, isRunningText } fr
 const LINE_ATTR = 'data-vocab-sentence';
 
 const HIGHLIGHTED_SELECTOR = `.${UNKNOWN_CLASS}, .${LEARNING_CLASS}`;
-// Footnote numbers after a sentence would end up in the next one
-const SKIPPED_SELECTOR = 'script, style, noscript, sup:has(a)';
+// Footnote numbers after a sentence would end up in the next one, and readings (furigana) in the middle of this one
+const SKIPPED_SELECTOR = 'script, style, noscript, sup:has(a), rt, rp';
 const FOOTNOTE_RE = /^[\s\d,–\-[\]()*†‡]+$/;
-const SENTENCE_END_RE = /[.!?…]["'”’»)\]]*\s*$/;
+const SENTENCE_END_RE = /[.!?…。！？]["'”’»)\]]*\s*$/;
 const BATCH_SIZE = 10; // Sentences per request, so the first ones of a long block show early
 const AHEAD = '100% 0px'; // Translate one screen ahead, so lines rarely move while they are visible
 

@@ -84,6 +84,11 @@ describe('sentence translations', () => {
       '<p>[]<b>We left. [de: A cat sat.]A <i>cat</i> sat.</b></p>',
     ],
     [
+      'a sentence without the readings above its words',
+      '<p><ruby>本<rt>ほん</rt></ruby>を<i>読む</i>。</p>',
+      '<p>[de: 本を読む。]<ruby>本<rt>ほん</rt></ruby>を<i>読む</i>。</p>',
+    ],
+    [
       'a sentence after a footnote',
       '<p>We left.<sup><a>[1]</a></sup> A <i>cat</i> sat.</p>',
       '<p>[]We left.<sup><a>[1]</a></sup> [de: A cat sat.]A <i>cat</i> sat.</p>',
