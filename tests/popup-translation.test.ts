@@ -123,6 +123,16 @@ describe('translation settings in the popup', () => {
     expect(stored.translationEnabled).toBe(false);
   });
 
+  it('saves whether translations go above words or sentences', async () => {
+    await openPopup();
+    const select = document.getElementById('translationMode') as HTMLSelectElement;
+    expect(select.value).toBe('words');
+    select.value = 'sentences';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(stored.translationMode).toBe('sentences');
+  });
+
   it('shows why words on the page have no translation', async () => {
     await openPopup({ ...PAGE_STATS, translationError: 'bad word' });
     expect(statusText()).toContain('bad word');

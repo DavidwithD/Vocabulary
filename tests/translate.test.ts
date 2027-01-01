@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanTranslation, translateWords } from '../src/background/translate';
+import { cleanTranslation, translateSentences, translateWords } from '../src/background/translate';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -50,5 +50,13 @@ describe('translateWords', () => {
 
   it('fails clearly in a browser without the translator', async () => {
     await expect(translateWords('en', 'de', ['cat'])).rejects.toThrow('newer Chrome');
+  });
+});
+
+describe('translateSentences', () => {
+  it('keeps the order and final periods, and is empty for a sentence that stayed the same', async () => {
+    const translate = async (text: string) => (text === 'Hi.' ? 'Hallo. ' : text);
+    vi.stubGlobal('Translator', { create: async () => ({ translate }) });
+    expect(await translateSentences('en', 'nl', ['OK.', 'Hi.'])).toEqual(['', 'Hallo.']);
   });
 });

@@ -12,7 +12,7 @@ Show a short translation in small grey text above each unknown and learning word
 
 ### Settings
 
-The popup has a "Translate words" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
+The popup has a "Translate" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
 
 ### Display
 

@@ -8,6 +8,7 @@ import type {
   WordEntry,
   WordStatus,
   TrackedStatus,
+  TranslationMode,
   PageStatsResponse,
   UnknownWordsResponse,
 } from '../types';
@@ -343,6 +344,7 @@ cefrLevelSelect.addEventListener('change', () => {
 // ============================================================
 
 const translationToggle = document.getElementById('translationToggle') as HTMLInputElement;
+const translationModeSelect = document.getElementById('translationMode') as HTMLSelectElement;
 const translationSelect = document.getElementById('translationLanguage') as HTMLSelectElement;
 const translationStatus = document.getElementById('translationStatus') as HTMLDivElement;
 let translationRequest = 0;
@@ -352,10 +354,12 @@ Object.entries(TRANSLATION_LANGUAGES).forEach(([code, name]) => {
 });
 
 async function loadTranslationSettings(): Promise<void> {
-  const { translationEnabled, translationLanguage } = await store.getMany([
+  const { translationEnabled, translationLanguage, translationMode } = await store.getMany([
     'translationEnabled',
     'translationLanguage',
+    'translationMode',
   ]);
+  translationModeSelect.value = translationMode;
   translationToggle.checked = translationEnabled;
   translationSelect.value = translationLanguage || matchLanguage(navigator.language);
   if (translationEnabled && !(await isLanguagePackReady(currentLang, translationLanguage))) {
@@ -403,6 +407,10 @@ function turnOffTranslation(): void {
 translationToggle.addEventListener('change', () => {
   if (translationToggle.checked) turnOnTranslation();
   else turnOffTranslation();
+});
+
+translationModeSelect.addEventListener('change', () => {
+  store.set('translationMode', translationModeSelect.value as TranslationMode);
 });
 
 translationSelect.addEventListener('change', () => {
@@ -463,7 +471,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         return;
       }
       if (response.translationError && !translationStatus.textContent) {
-        translationStatus.textContent = `Some words on this page weren't translated: ${response.translationError}`;
+        translationStatus.textContent = `Some text on this page wasn't translated: ${response.translationError}`;
       }
       pageStatsEl.innerHTML =
         '<span class="stat"><span class="dot" style="background:#5e35b1;"></span><strong style="color:#5e35b1;">' +

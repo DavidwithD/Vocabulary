@@ -10,7 +10,7 @@
     "declaration": false,
     "outDir": "./dist",
     "rootDir": "./src",
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2020", "ES2022.Intl", "DOM", "DOM.Iterable"],
     "types": ["chrome"]
   },
   "include": ["src/**/*"],

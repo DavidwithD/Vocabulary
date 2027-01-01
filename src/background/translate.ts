@@ -26,27 +26,41 @@ function getTranslator(source: Language, target: string): Promise<Translator> {
   return translator;
 }
 
-/** Translate words one by one. Fails if the popup hasn't downloaded the language pack. */
+/** Translate texts one by one. Fails if the popup hasn't downloaded the language pack. */
+async function translateTexts(source: Language, target: string, texts: string[]): Promise<Map<string, string>> {
+  if (typeof Translator === 'undefined') throw new Error('Translation needs a newer Chrome');
+  const translator = await getTranslator(source, target);
+  const result = new Map<string, string>();
+  for (const text of texts) {
+    const key = `${source}:${target}:${text}`;
+    let translated = translations.get(key);
+    if (translated === undefined) {
+      translated = await translator.translate(text).catch((error) => {
+        translators.delete(`${source}:${target}`); // it may be broken, so make a new one next time
+        throw error;
+      });
+      translations.set(key, translated);
+    }
+    result.set(text, translated);
+  }
+  return result;
+}
+
+/** Translate words, returned by word. */
 export async function translateWords(
   source: Language,
   target: string,
   words: string[]
 ): Promise<Record<string, string>> {
-  if (typeof Translator === 'undefined') throw new Error('Translation needs a newer Chrome');
-  const translator = await getTranslator(source, target);
-  const result: Record<string, string> = {};
-  for (const word of words) {
-    const key = `${source}:${target}:${word}`;
-    let text = translations.get(key);
-    if (text === undefined) {
-      const translated = await translator.translate(word).catch((error) => {
-        translators.delete(`${source}:${target}`); // it may be broken, so make a new one next time
-        throw error;
-      });
-      text = cleanTranslation(word, translated);
-      translations.set(key, text);
-    }
-    result[word] = text;
-  }
-  return result;
+  const translated = await translateTexts(source, target, words);
+  return Object.fromEntries([...translated].map(([word, text]) => [word, cleanTranslation(word, text)]));
+}
+
+/** Translate sentences, returned in the same order. Empty for one that stayed the same. */
+export async function translateSentences(source: Language, target: string, sentences: string[]): Promise<string[]> {
+  const translated = await translateTexts(source, target, sentences);
+  return sentences.map((sentence) => {
+    const text = translated.get(sentence)!.trim();
+    return text === sentence ? '' : text;
+  });
 }

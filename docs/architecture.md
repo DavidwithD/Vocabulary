@@ -33,7 +33,7 @@
 | Content Script | `src/content/state.ts`, `src/content/lemmatizer.ts`, `src/content/lemmatizer-fr.ts`, `src/content/lemmatizer-es.ts`, `src/content/lemmatizer-ko.ts`, `src/content/highlighter.ts`, `src/content/interactions.ts` | Highlight matched words on web pages; track per-page word counts          |
 | Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish), `data/cefr-words-ko.js` (Korean)                                                                              | CEFR-graded vocabulary lists per language                                 |
 | NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish), `src/background/korean.ts`, `src/content/lemmatizer-ko.ts` (Korean)                                                          | Lemmatization: map inflected forms to base forms                          |
-| Translations   | `src/content/translations.ts`, `content/translations.css`, `src/background/translate.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words; see [F-16](features/F-16-word-translations.md) |
+| Translations   | `src/content/translations.ts`, `src/content/sentence-translations.ts`, `src/content/sentences.ts`, `src/content/text-blocks.ts`, `content/translations.css`, `src/background/translate.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words or sentences; see [F-16](features/F-16-word-translations.md) and [F-18](features/F-18-sentence-translations.md) |
 | Storage        | Chrome Storage API (`chrome.storage.local`)                                                                                                                                      | Persist word lists (per language), settings                               |
 | Service Worker | `src/background/*.ts`, `src/storage/history.ts`, `src/worker-client.ts` | Only writer of word lists and history; saves and imports backups |
 | Manifest       | `manifest.json`                                                                                                                                                                  | Extension configuration (Manifest V3)                                     |
@@ -66,8 +66,9 @@ Words are stored per language in `chrome.storage.local`:
 | `words_fr`         | array                      | `[]`    | French word list (`{ word, status }`)  |
 | `words_es`         | array                      | `[]`    | Spanish word list (`{ word, status }`) |
 | `words_ko`         | array                      | `[]`    | Korean word list (`{ word, status }`)  |
-| `translationEnabled` | boolean | `false` | Translations above words on/off |
+| `translationEnabled` | boolean | `false` | Translations on/off |
 | `translationLanguage` | string | `''` | Language to translate into, `''` until chosen |
+| `translationMode` | `'words'` \| `'sentences'` | `'words'` | What translations are shown above |
 | `lastBackupAt` | number | `0` | When the last backup was saved (ms) |
 
 Status changes are recorded in IndexedDB; see [F-15](features/F-15-history-and-backup.md). The page and popup send changes to the service worker instead of writing word lists themselves.

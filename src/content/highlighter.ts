@@ -14,11 +14,14 @@ import {
   pageLearningLemmas,
   pageFamiliarLemmas,
   pageCommonLemmas,
+  waitingTextNodes,
 } from './state';
 import { analyzeKorean } from '../worker-client';
 import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
 import { hasKorean, withWordStart } from './lemmatizer-ko';
+import { queueSentences, removeSentences } from './sentence-translations';
 import { queueTranslation, removeTranslations } from './translations';
+import { EDITABLE_SELECTOR } from './text-blocks';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
@@ -60,6 +63,7 @@ function shouldSkipWord(word: string): boolean {
 export function removeHighlights(root: Element | Document): void {
   highlightRun++;
   splitTextNodes = new WeakSet();
+  removeSentences(); // first, since they stand between text nodes that are merged below
   const vocab = root.querySelectorAll('.' + FAMILIAR_CLASS);
   const unknown = root.querySelectorAll('.' + UNKNOWN_CLASS);
   const learning = root.querySelectorAll('.' + LEARNING_CLASS);
@@ -115,11 +119,6 @@ function findBlockAncestor(node: Node): Element | null {
   }
   return null;
 }
-
-// Matched with closest() rather than isContentEditable, which is false for
-// locked chips (e.g. @mentions) that are still part of the edited content
-const EDITABLE_SELECTOR =
-  'textarea, [contenteditable]:not([contenteditable="false" i])';
 
 /**
  * Collect text nodes from `root` that need highlighting.
@@ -393,6 +392,7 @@ async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<v
 export function highlightWords(root: Element | Document): void {
   const textNodes = collectTextNodes(root);
   if (textNodes.length === 0) return;
+  textNodes.forEach((node) => waitingTextNodes.add(node));
 
   const run = highlightRun;
   let i = 0;
@@ -400,12 +400,17 @@ export function highlightWords(root: Element | Document): void {
     if (run !== highlightRun) return;
     const chunk = textNodes.slice(i, i + CHUNK_SIZE);
     i += CHUNK_SIZE;
+    const parents = new Set(chunk.map((node) => node.parentElement));
     if (currentLanguage === 'ko') {
       // One failure must not keep the rest of the page from being highlighted
       await processKoreanTextNodes(chunk, run).catch((error) => console.error('Korean analysis failed:', error));
+      // A newer run is waiting for the same text
+      if (run !== highlightRun) return;
     } else {
       processTextNodes(chunk);
     }
+    chunk.forEach((node) => waitingTextNodes.delete(node));
+    queueSentences(parents);
     if (i < textNodes.length) {
       requestAnimationFrame(processChunk);
     }
