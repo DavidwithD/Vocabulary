@@ -19,6 +19,9 @@ const SENTENCE_START_RE = new RegExp(
   ].join('|')})(?![\\p{L}.])`,
   'u'
 );
+// 「元気？」と聞いた is one sentence, but とても and some others start a new one
+const QUOTE_END_RE = /[」』]\s*$/;
+const AFTER_QUOTE_RE = /^(と(?!ても|ころ|にかく|りあえず|もだち|もかく|もに|きどき|きに|うとう|つぜん|なり)|って|など|を)/;
 const LETTER_RE = /\p{L}/u;
 const LOWERCASE_START_RE = /^\P{L}*\p{Ll}/u;
 
@@ -27,6 +30,7 @@ function belongTogether(segment: string, next: string): boolean {
   if (segment.endsWith('\n')) return false;
   if (!LETTER_RE.test(segment) || !LETTER_RE.test(next)) return true;
   if (ABBREVIATION_RE.test(segment) || LOWERCASE_START_RE.test(next)) return true;
+  if (QUOTE_END_RE.test(segment) && AFTER_QUOTE_RE.test(next)) return true;
   return INITIAL_RE.test(segment) && !SENTENCE_START_RE.test(next);
 }
 

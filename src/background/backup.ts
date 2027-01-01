@@ -4,7 +4,7 @@
 
 import type { Backup, Language, WordEntry, WordEvent } from '../types';
 
-export const LANGUAGES: Language[] = ['en', 'fr', 'es', 'ko'];
+export const LANGUAGES: Language[] = ['en', 'fr', 'es', 'ko', 'ja'];
 const FORMAT = 'vocabulary-builder-backup';
 const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -55,8 +55,8 @@ export function parseBackup(text: string): Backup {
   if (data.version !== 1) {
     throw new Error('This backup is from a newer version of the extension');
   }
-  // Backups from before Korean was added have no Korean list
-  const words = { ko: [], ...data.words };
+  // Backups from before Korean or Japanese was added have no list for it
+  const words = { ko: [], ja: [], ...data.words };
   if (
     !LANGUAGES.every((lang) => isListOf(words[lang], isWordEntry)) ||
     !isListOf(data.events, isWordEvent)

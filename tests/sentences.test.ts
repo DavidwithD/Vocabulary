@@ -21,4 +21,12 @@ describe('splitSentences', () => {
   it('splits Korean', () => {
     expect(splitSentences('비가 왔다. 우리는 떠났다.', 'ko')).toEqual(['비가 왔다. ', '우리는 떠났다.']);
   });
+
+  it.each([
+    ['a quote inside a sentence', '「元気ですか？」と彼は聞いた。次の文。', ['「元気ですか？」と彼は聞いた。', '次の文。']],
+    ['a quote before って', '『行くよ。』って言った。', ['『行くよ。』って言った。']],
+    ['a quote before a new sentence', '「行くよ。」とても嬉しかった。', ['「行くよ。」', 'とても嬉しかった。']],
+  ])('handles %s in Japanese', (_name, text, sentences) => {
+    expect(splitSentences(text, 'ja')).toEqual(sentences);
+  });
 });

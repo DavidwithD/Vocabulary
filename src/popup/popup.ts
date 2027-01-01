@@ -12,6 +12,7 @@ import type {
   PageStatsResponse,
   UnknownWordsResponse,
 } from '../types';
+import { downloadDictionary, isDictionaryMissing } from '../storage/japanese-dictionary';
 import * as store from '../storage/store';
 import { matchLanguage, TRANSLATION_LANGUAGES } from '../translation-languages';
 import { changeWord, exportBackup, importBackup } from '../worker-client';
@@ -300,15 +301,66 @@ chrome.storage.local.get(
     loadWords();
     loadUnknownWords();
     loadTranslationSettings();
+    if (currentLang === 'ja') checkDictionary();
   }
 );
 
-languageSelect.addEventListener('change', () => {
-  currentLang = languageSelect.value as Language;
+const languageStatus = document.getElementById('languageStatus') as HTMLDivElement;
+let languageRequest = 0;
+
+async function checkDictionary(): Promise<void> {
+  if (await isDictionaryMissing()) {
+    languageStatus.textContent =
+      'The Japanese dictionary is missing. Choose another language, then Japanese again to download it.';
+  }
+}
+
+function setLanguage(language: Language): void {
+  currentLang = language;
   store.set('language', currentLang);
   loadWords();
   if (activeTab === 'unknown') loadUnknownWords();
   if (translationToggle.checked) turnOnTranslation();
+}
+
+/** Whether translation is on but lacks its language pack, which Chrome only downloads right after a click. */
+async function needsClickToTranslate(language: Language): Promise<boolean> {
+  if (!translationToggle.checked || navigator.userActivation.isActive) return false;
+  return !(await isLanguagePackReady(language, translationSelect.value));
+}
+
+/** Download the dictionary, then switch to Japanese. Until then, pages stay in the previous language. */
+async function switchToJapanese(): Promise<void> {
+  const request = languageRequest;
+  const showProgress = (fraction: number) => {
+    if (request !== languageRequest) return;
+    languageStatus.textContent =
+      `Downloading Japanese dictionary (18 MB): ${Math.round(fraction * 100)}%. Keep this window open.`;
+  };
+  try {
+    await downloadDictionary(showProgress);
+    const needsClick = await needsClickToTranslate('ja');
+    if (request !== languageRequest) return;
+    languageStatus.textContent = '';
+    if (needsClick) {
+      translationToggle.checked = false;
+      turnOffTranslation();
+      translationStatus.textContent = 'Turn translation on to download its language pack.';
+    }
+    setLanguage('ja');
+  } catch (error) {
+    if (request !== languageRequest) return;
+    languageSelect.value = currentLang;
+    languageStatus.textContent = `The Japanese dictionary couldn't be downloaded: ${(error as Error).message}`;
+  }
+}
+
+languageSelect.addEventListener('change', () => {
+  languageRequest++; // ignore a download that is still running
+  languageStatus.textContent = '';
+  const language = languageSelect.value as Language;
+  if (language === 'ja') switchToJapanese();
+  else setLanguage(language);
 });
 
 // CEFR level setting

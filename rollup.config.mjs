@@ -3,6 +3,7 @@ import typescript from '@rollup/plugin-typescript';
 import resolve from '@rollup/plugin-node-resolve';
 
 const GARU = 'node_modules/garu-ko';
+const KUROMOJI = 'node_modules/@patdx/kuromoji';
 
 /** Put the Korean analyzer's engine and model next to the bundle, with the licenses they require. */
 function copyKoreanAnalyzer() {
@@ -25,6 +26,17 @@ function copyKoreanAnalyzer() {
       for (const [fileName, source] of Object.entries(files)) {
         this.emitFile({ type: 'asset', fileName, source: readFileSync(`${GARU}/${source}`) });
       }
+    },
+  };
+}
+
+/** Put the Japanese analyzer's license next to the bundle. The popup downloads its dictionary. */
+function copyJapaneseLicense() {
+  return {
+    name: 'copy-japanese-license',
+    generateBundle() {
+      const source = readFileSync(`${KUROMOJI}/LICENSE-2.0.txt`);
+      this.emitFile({ type: 'asset', fileName: 'kuromoji-license/LICENSE-2.0.txt', source });
     },
   };
 }
@@ -72,6 +84,7 @@ export default [
     },
     plugins: [
       copyKoreanAnalyzer(),
+      copyJapaneseLicense(),
       resolve(),
       typescript({
         tsconfig: './tsconfig.json',

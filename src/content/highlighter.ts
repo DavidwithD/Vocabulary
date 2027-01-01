@@ -16,12 +16,13 @@ import {
   pageCommonLemmas,
   waitingTextNodes,
 } from './state';
-import { analyzeKorean } from '../worker-client';
-import { lemmatizeKo, lemmatizeSentence } from './lemmatizer';
+import { analyzeJapanese, analyzeKorean } from '../worker-client';
+import { lemmatizeJa, lemmatizeKo, lemmatizeSentence } from './lemmatizer';
+import { divideTerms, hasJapanese } from './lemmatizer-ja';
 import { hasKorean, withWordStart } from './lemmatizer-ko';
 import { queueSentences, removeSentences } from './sentence-translations';
-import { queueTranslation, removeTranslations } from './translations';
-import { EDITABLE_SELECTOR } from './text-blocks';
+import { CONTINUED_ATTR, queueTranslation, removeTranslations } from './translations';
+import { EDITABLE_SELECTOR, isInlineControl } from './text-blocks';
 import { LemmaMatrixTerm, LemmatizedTerm } from '../types';
 
 const CHUNK_SIZE = 50; // Text nodes processed per animation frame
@@ -35,6 +36,9 @@ let splitTextNodes = new WeakSet<Node>();
 // Elements that are on their own lines, or not shown at all
 const SEPARATE_DISPLAY_RE = /^(block|flow-root|list-item|flex|grid|table|none)/;
 
+// The reading above a Japanese word, and the brackets around it in browsers that can't show it above
+const FURIGANA_SELECTOR = 'rt, rp';
+
 // Unicode-aware word detection: matches letters including accented characters
 const WORD_CHAR_RE = /\p{L}/u;
 
@@ -45,8 +49,8 @@ function isWordToken(token: string): boolean {
 // Skip numbers, ordinals, single-letter words, and non-applicable scripts per language
 function shouldSkipWord(word: string): boolean {
   if (/^[\d.,]+$|^\d+(st|nd|rd|th|er|ère|ème|[ºª])$/i.test(word)) return true;
-  // A single Korean syllable is often a whole word (집, 물)
-  if (word.length <= 1 && currentLanguage !== 'ko') return true;
+  // A single Korean syllable or Japanese character is often a whole word (집, 本)
+  if (word.length <= 1 && currentLanguage !== 'ko' && currentLanguage !== 'ja') return true;
   if (currentLanguage === 'en' && !/^[a-zA-Z]+$/.test(word)) return true;
   if (
     (currentLanguage === 'fr' || currentLanguage === 'es') &&
@@ -54,6 +58,7 @@ function shouldSkipWord(word: string): boolean {
   )
     return true;
   if (currentLanguage === 'ko' && !/^[가-힣]+$/.test(word)) return true;
+  if (currentLanguage === 'ja' && !/^[ぁ-ゖァ-ヺー一-龥々〆ヶ]+$/.test(word)) return true;
   return false;
 }
 
@@ -339,7 +344,9 @@ function buildFragmentFromTerms(
         continue;
       }
 
-      fragment.appendChild(createNodeByLemma(term.text, term.lemma));
+      const node = createNodeByLemma(term.text, term.lemma);
+      if (term.isContinued && node instanceof Element) node.setAttribute(CONTINUED_ATTR, '');
+      fragment.appendChild(node);
     }
   }
 
@@ -385,6 +392,68 @@ async function processKoreanTextNodes(textNodes: Text[], run: number): Promise<v
   });
 }
 
+/** Whether the text of an element is apart from the text around it, as in a block or a menu item. */
+function isSeparate(el: Element): boolean {
+  // The brackets around a reading are hidden, but don't divide the line
+  if (el.matches(FURIGANA_SELECTOR)) return false;
+  const { display } = getComputedStyle(el);
+  if (display === 'inline-block') return el instanceof HTMLElement && isInlineControl(el);
+  return SEPARATE_DISPLAY_RE.test(display);
+}
+
+/** The closest element around a text node that is apart from the text around it. */
+function getLineBlock(node: Text): Element | null {
+  let el = node.parentElement;
+  while (el && !isSeparate(el)) el = el.parentElement;
+  return el;
+}
+
+/** Whether a text node follows another without a line break, so that a word can run from one into the other. */
+function isSameLine(node: Text, next: Text): boolean {
+  if (getLineBlock(node) !== getLineBlock(next)) return false;
+  const walker = document.createTreeWalker(node.getRootNode(), NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  walker.currentNode = node;
+  while (walker.nextNode() && walker.currentNode !== next) {
+    const el = walker.currentNode;
+    if (el instanceof Element && (el.tagName === 'BR' || isSeparate(el))) return false;
+  }
+  return true;
+}
+
+/** Process Japanese text nodes, which the service worker analyzes first, a line at a time. */
+async function processJapaneseTextNodes(textNodes: Text[], run: number): Promise<void> {
+  const lines: { node: Text; text: string }[][] = [];
+  let previous: Text | undefined;
+  for (const node of textNodes) {
+    if (!node.parentNode || node.parentElement?.closest(FURIGANA_SELECTOR)) continue;
+    if (!previous || !isSameLine(previous, node)) lines.push([]);
+    lines[lines.length - 1].push({ node, text: node.data });
+    previous = node;
+  }
+  const joinTexts = (line: { text: string }[]) => line.map(({ text }) => text).join('');
+  const japaneseLines = lines.filter((line) => hasJapanese(joinTexts(line)));
+  if (japaneseLines.length === 0) return;
+
+  const texts = japaneseLines.map(joinTexts);
+  // Try twice, since Chrome may stop the service worker during a request
+  const analyses = await analyzeJapanese(texts).catch(() => analyzeJapanese(texts));
+  if (run !== highlightRun) return;
+  japaneseLines.forEach((line, i) => {
+    const terms = divideTerms(lemmatizeJa(analyses[i]), line.map(({ text }) => text));
+    line.forEach(({ node, text }, j) => {
+      // The page may have changed the text in the meantime
+      if (node.parentNode && node.data === text) replaceTextNode(node, terms[j]);
+    });
+  });
+}
+
+/** The function for a language that the service worker analyzes, or undefined for the others. */
+function getAnalyzedProcessor(): ((textNodes: Text[], run: number) => Promise<void>) | undefined {
+  if (currentLanguage === 'ko') return processKoreanTextNodes;
+  if (currentLanguage === 'ja') return processJapaneseTextNodes;
+  return undefined;
+}
+
 /**
  * Walk all text nodes in `root` and highlight words.
  * Processes in chunks of CHUNK_SIZE nodes per animation frame to avoid blocking.
@@ -398,12 +467,16 @@ export function highlightWords(root: Element | Document): void {
   let i = 0;
   async function processChunk(): Promise<void> {
     if (run !== highlightRun) return;
-    const chunk = textNodes.slice(i, i + CHUNK_SIZE);
-    i += CHUNK_SIZE;
+    let end = i + CHUNK_SIZE;
+    // Japanese words can run on into the next text node, so keep lines whole
+    while (currentLanguage === 'ja' && end < textNodes.length && isSameLine(textNodes[end - 1], textNodes[end])) end++;
+    const chunk = textNodes.slice(i, end);
+    i = end;
     const parents = new Set(chunk.map((node) => node.parentElement));
-    if (currentLanguage === 'ko') {
+    const processAnalyzed = getAnalyzedProcessor();
+    if (processAnalyzed) {
       // One failure must not keep the rest of the page from being highlighted
-      await processKoreanTextNodes(chunk, run).catch((error) => console.error('Korean analysis failed:', error));
+      await processAnalyzed(chunk, run).catch((error) => console.error('Text analysis failed:', error));
       // A newer run is waiting for the same text
       if (run !== highlightRun) return;
     } else {

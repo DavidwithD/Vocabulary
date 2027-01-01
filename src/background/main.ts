@@ -14,6 +14,7 @@ import * as store from '../storage/store';
 import { getEvents, putEvents } from '../storage/history';
 import { createBackup, isBackupDue, isEmpty, LANGUAGES, parseBackup } from './backup';
 import { downloadJson, onDownloadSaved } from './download';
+import { analyzeJapanese } from './japanese';
 import { analyzeKorean } from './korean';
 import { createQueue } from './queue';
 import { translateSentences, translateWords } from './translate';
@@ -38,13 +39,14 @@ async function changeWord({ lang, word, to, source }: ChangeWordRequest): Promis
 }
 
 async function readBackup(): Promise<Backup> {
-  const { words_en, words_fr, words_es, words_ko } = await store.getMany([
+  const { words_en, words_fr, words_es, words_ko, words_ja } = await store.getMany([
     'words_en',
     'words_fr',
     'words_es',
     'words_ko',
+    'words_ja',
   ]);
-  const words = { en: words_en, fr: words_fr, es: words_es, ko: words_ko };
+  const words = { en: words_en, fr: words_fr, es: words_es, ko: words_ko, ja: words_ja };
   return createBackup(words, await getEvents(), new Date());
 }
 
@@ -111,6 +113,8 @@ function handleRequest(request: WorkerRequest): Promise<WorkerResult | void> {
       return translateSentences(request.lang, request.target, request.sentences);
     case 'analyzeKorean':
       return analyzeKorean(request.texts);
+    case 'analyzeJapanese':
+      return analyzeJapanese(request.texts);
   }
 }
 

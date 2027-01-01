@@ -4,16 +4,10 @@
 
 import { Garu } from 'garu-ko/browser';
 import type { KoToken } from '../types';
+import { createPieceSplitter } from './text-pieces';
 
-// The analyzer's time grows with the square of the length: 1,000 characters take 50 ms, 20,000 take 10 s
-const MAX_PIECE_LENGTH = 1000;
-// All that is left, or else up to the end of a sentence or line, a space, or anywhere
-const PIECE_RE = new RegExp(
-  [String.raw`$`, String.raw`(?:(?<=[.!?…])(?=\s)|(?=\n))`, String.raw`(?=\s)`, '']
-    .map((end) => `.{1,${MAX_PIECE_LENGTH}}${end}`)
-    .join('|'),
-  'gsu'
-);
+// 1,000 characters take 50 ms, 20,000 take 10 s. Split at the end of a sentence or line, or a space.
+const splitPieces = createPieceSplitter([String.raw`(?:(?<=[.!?…])(?=\s)|(?=\n))`, String.raw`(?=\s)`]);
 
 let analyzer: Promise<Garu> | undefined;
 
@@ -30,7 +24,7 @@ function getAnalyzer(): Promise<Garu> {
 /** Split a text into stems, particles and endings, a piece at a time. */
 export function analyzeText(garu: Pick<Garu, 'analyze'>, text: string): KoToken[] {
   let offset = 0; // In Unicode characters, as the analyzer counts
-  return (text.match(PIECE_RE) ?? []).flatMap((piece) => {
+  return splitPieces(text).flatMap((piece) => {
     const { tokens } = garu.analyze(piece) as { tokens: KoToken[] };
     const pieceStart = offset;
     offset += [...piece].length;

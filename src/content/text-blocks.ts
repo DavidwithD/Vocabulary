@@ -57,7 +57,7 @@ function getSiblingContent(el: Element): Node[] {
 }
 
 /** Whether an inline-block looks like a button, badge or menu item rather than running text. */
-function isInlineControl(el: HTMLElement): boolean {
+export function isInlineControl(el: HTMLElement): boolean {
   // The first-row padding is ours, and only added to text
   if (!el.hasAttribute(FIRST_ROW_ATTR) && parseFloat(getComputedStyle(el).paddingTop) > 0) return true;
   const siblings = getSiblingContent(el);
@@ -83,7 +83,10 @@ export function findTextBlock(parent: HTMLElement | null): HTMLElement | null {
 
 /** Find the block that holds the whole sentence of a word in `parent`, or null as for findTextBlock. */
 export function findSentenceBlock(parent: HTMLElement | null): HTMLElement | null {
-  let block = findTextBlock(parent);
+  // Words with a reading above them (furigana) have no room for a translation, but their sentence does
+  let start = parent;
+  for (let ruby = start?.closest('ruby'); ruby; ruby = start?.closest('ruby')) start = ruby.parentElement;
+  let block = findTextBlock(start);
   let el = block;
   while (el && getComputedStyle(el).display === 'inline-block') {
     const outer = findTextBlock(el.parentElement);

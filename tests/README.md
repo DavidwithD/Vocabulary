@@ -23,6 +23,11 @@ npm run test:watch  # watch mode (re-runs on file save)
 - **lemmatizer-ko.test.ts** — Korean base forms, with the real analyzer and word list
 - **korean-page.test.ts** — Highlighting Korean pages: particles left over after links and quotes, and slow or failed analysis
 - **korean-parser.ts** — Not a test: loads the analyzer and word list for the two above
+- **lemmatizer-ja.test.ts** — Japanese base forms, with the real analyzer and word list
+- **japanese-page.test.ts** — Highlighting Japanese pages: words that run across elements, such as with furigana, and failed analysis
+- **japanese-parser.ts** — Not a test: loads the analyzer and word list for the two above
+- **japanese-dictionary.test.ts** — Downloading and storing the Japanese dictionary
+- **popup-japanese.test.ts** — Switching to Japanese once its dictionary is downloaded
 - **word-list.test.ts** — Word status changes and merging
 - **backup.test.ts** — Backup file validation and weekly schedule
 - **queue.test.ts** — Running tasks one at a time

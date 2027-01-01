@@ -8,6 +8,8 @@ import { FIRST_ROW_ATTR, findTextBlock, hasNestedText, isRunningText } from './t
 
 // Drawn by content/translations.css, so the page's own text stays unchanged
 const TRANSLATION_ATTR = 'data-vocab-translation';
+// On the later parts of a word that runs across elements, which shows its translation once
+export const CONTINUED_ATTR = 'data-vocab-continued';
 const ROWS_ATTR = 'data-vocab-rows';
 
 const BATCH_SIZE = 50; // Words per request, so the first ones show early
@@ -57,7 +59,7 @@ function showTranslations(lemmas: string[]): void {
     if (!text) continue;
     for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
       for (const span of map.get(lemma) ?? []) {
-        if (!span.isConnected || span.hasAttribute(TRANSLATION_ATTR)) continue;
+        if (!span.isConnected || span.hasAttribute(TRANSLATION_ATTR) || span.hasAttribute(CONTINUED_ATTR)) continue;
         const block = findTextBlock(span.parentElement);
         if (!block) continue;
         if (!blocks.has(block)) blocks.set(block, canShowTranslations(block));

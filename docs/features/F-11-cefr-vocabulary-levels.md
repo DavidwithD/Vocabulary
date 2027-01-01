@@ -37,10 +37,13 @@ Each language has one generated file. English merges two datasets; the others us
 
 **Korean (`data/cefr-words-ko.js`):** see [F-17](F-17-korean-language.md)
 
+**Japanese (`data/cefr-words-ja.js`):** see [F-19](F-19-japanese-language.md)
+
 English: **7,891 unique words** across all levels (10,637 before it was re-levelled).
 French: **13,048 unique words** across all levels.
 Spanish: **12,300 unique words** across all levels.
 Korean: **5,541 unique words** across all levels.
+Japanese: **14,076 spellings** across A1–C1; most words are listed in both kanji and kana.
 
 ### Level Assignment (EFLLex)
 
@@ -67,7 +70,7 @@ const CEFR_WORDS = {
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 ```
 
-`CEFR_LEVELS` is shared across all language files. Each language defines its own object: `CEFR_WORDS` (English), `CEFR_WORDS_FR` (French), `CEFR_WORDS_ES` (Spanish), `CEFR_WORDS_KO` (Korean).
+`CEFR_LEVELS` is shared across all language files. Each language defines its own object: `CEFR_WORDS` (English), `CEFR_WORDS_FR` (French), `CEFR_WORDS_ES` (Spanish), `CEFR_WORDS_KO` (Korean), `CEFR_WORDS_JA` (Japanese).
 
 ### Rebuilding the Data File
 
@@ -76,6 +79,7 @@ node scripts/build-cefr-words.js     # English
 node scripts/build-cefr-words-fr.js  # French
 node scripts/build-cefr-words-es.js  # Spanish
 node scripts/build-cefr-words-ko.js  # Korean
+node scripts/build-cefr-words-ja.js  # Japanese
 ```
 
 **Do not commit a rebuilt `data/cefr-words.js` without reviewing it.** The committed English list was re-levelled after it was generated (March 2026), so the script no longer reproduces it and overwrites those levels. The French and Spanish lists rebuild unchanged.
@@ -87,8 +91,9 @@ Requires the source files in `sources/`:
 - `sources/FLELex.csv` (French)
 - `sources/ELELex.tsv` (Spanish)
 - `sources/한국어 학습용 어휘 목록.txt` (Korean)
+- `sources/jlpt/n1.csv` to `n5.csv` (Japanese), from `original_data` in [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab)
 
-These are gitignored: the extension only uses `data/`. The EFLLex, FLELex and ELELex files the lists were built from are in git history, for example `git show 1245fd9:sources/FLELex.csv`. The Octanove and Korean files were never committed.
+These are gitignored: the extension only uses `data/`. The EFLLex, FLELex and ELELex files the lists were built from are in git history, for example `git show 1245fd9:sources/FLELex.csv`. The Octanove, Korean and Japanese files were never committed.
 
 ### Storage
 

@@ -6,7 +6,7 @@
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
 /** Supported languages */
-export type Language = 'en' | 'fr' | 'es' | 'ko';
+export type Language = 'en' | 'fr' | 'es' | 'ko' | 'ja';
 
 /** What translations are shown above */
 export type TranslationMode = 'words' | 'sentences';
@@ -61,6 +61,7 @@ export interface StorageData {
   words_fr?: WordEntry[];
   words_es?: WordEntry[];
   words_ko?: WordEntry[];
+  words_ja?: WordEntry[];
   language?: Language;
   cefrLevel?: CefrLevel;
   highlightEnabled?: boolean;
@@ -131,6 +132,11 @@ export interface AnalyzeKoreanRequest {
   texts: string[];
 }
 
+export interface AnalyzeJapaneseRequest {
+  type: 'analyzeJapanese';
+  texts: string[];
+}
+
 /** Messages handled by the background service worker */
 export type WorkerRequest =
   | ChangeWordRequest
@@ -138,10 +144,11 @@ export type WorkerRequest =
   | ImportBackupRequest
   | TranslateWordsRequest
   | TranslateSentencesRequest
-  | AnalyzeKoreanRequest;
+  | AnalyzeKoreanRequest
+  | AnalyzeJapaneseRequest;
 
 /** What a request can return: an import summary, translations by word or in order, or analyzed texts */
-export type WorkerResult = ImportSummary | Record<string, string> | string[] | KoToken[][];
+export type WorkerResult = ImportSummary | Record<string, string> | string[] | KoToken[][] | JaToken[][];
 
 /** Errors don't survive message passing, so the worker replies with an envelope */
 export type WorkerReply =
@@ -177,7 +184,15 @@ export interface KoToken {
   start: number;
 }
 
-/** Result of sentence-level lemmatization (French/Spanish/Korean word-by-word) */
+/** A Japanese word, particle or ending, as the analyzer in the service worker returns it */
+export interface JaToken {
+  text: string;
+  base: string;
+  /** Tags of the IPA dictionary from general to specific, such as 名詞,接尾,助数詞 for a counter */
+  pos: string;
+}
+
+/** Result of sentence-level lemmatization (French/Spanish/Korean/Japanese word-by-word) */
 export interface LemmatizedTerm {
   /** Original text */
   text: string;
@@ -185,6 +200,8 @@ export interface LemmatizedTerm {
   lemma: string;
   /** Whether this is a word token (vs punctuation/whitespace) */
   isWord: boolean;
+  /** Whether the word started in an earlier text node (Japanese) */
+  isContinued?: boolean;
 }
 
 /** Result of English sentence-level lemmatization (compromise.js) */

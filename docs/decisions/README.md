@@ -12,6 +12,7 @@
 | [006](006-built-in-translator.md) | Translate with Chrome's built-in Translator in the service worker | 2026-12-29 | `accepted` |
 | [007](007-korean-lemmatizer.md) | Match Korean words against generated stems | 2026-12-29 | `superseded` |
 | [008](008-garu-ko.md) | Analyze Korean with garu-ko in the service worker | 2026-12-30 | `accepted` |
+| [010](010-kuromoji.md) | Analyze Japanese with kuromoji in the service worker, with a downloaded dictionary | 2027-01-01 | `accepted` |
 
 <!-- Add new decisions here -->
 
