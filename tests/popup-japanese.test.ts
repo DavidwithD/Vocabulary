@@ -93,7 +93,7 @@ describe('choosing Japanese in the popup', () => {
   });
 
   it('asks for a click if the language pack is missing too', async () => {
-    Object.assign(stored, { translationEnabled: true, translationLanguage: 'en' });
+    Object.assign(stored, { translationEnabled: true, translationLanguage: 'en', translationProvider: 'chrome' });
     vi.stubGlobal('Translator', { availability: async () => 'downloadable' });
     vi.stubGlobal('navigator', { language: 'en', userActivation: { isActive: false } });
     await openPopup();

@@ -11,6 +11,9 @@ export type Language = 'en' | 'fr' | 'es' | 'ko' | 'ja';
 /** What translations are shown above */
 export type TranslationMode = 'words' | 'sentences';
 
+/** Which service makes the translations */
+export type TranslationProvider = 'google' | 'chrome';
+
 /** Word learning status */
 export type WordStatus = 'familiar' | 'learning';
 

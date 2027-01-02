@@ -235,3 +235,15 @@ describe('blocks without room for translations', () => {
     expect(document.querySelectorAll('[data-vocab-first-row]')).toHaveLength(1);
   });
 });
+
+describe('turning translations off and on', () => {
+  it('asks again, since another translator may be chosen', async () => {
+    const { setTargetLanguage } = await openPage('<p><i>cat</i></p>');
+    setTargetLanguage('de');
+    await vi.waitFor(() => expect(shownTranslations()).toEqual(['de-cat']));
+    request.mockResolvedValue({ cat: 'Katze' });
+    setTargetLanguage(null);
+    setTargetLanguage('de');
+    await vi.waitFor(() => expect(shownTranslations()).toEqual(['Katze']));
+  });
+});

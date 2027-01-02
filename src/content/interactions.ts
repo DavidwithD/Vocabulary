@@ -375,6 +375,14 @@ store.subscribe((changes) => {
       return;
     }
 
+    // Another translator, or a new key that may work where the old one failed: translate again
+    if (changes.translationProvider || changes.googleApiKey) {
+      setTargetLanguage(null);
+      setSentenceLanguage(null);
+      applyTranslationSettings();
+      return;
+    }
+
     // Translations turned on or off, or shown in another language or way, from popup
     if (changes.translationEnabled || changes.translationLanguage || changes.translationMode) {
       applyTranslationSettings();
