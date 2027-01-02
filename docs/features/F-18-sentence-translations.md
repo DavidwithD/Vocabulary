@@ -24,7 +24,7 @@ Show each sentence on its own line, with a translation above those that have an 
 
 ### Loading
 
-Paragraphs are translated when they are within one screen of the visible part, because Chrome translates one text at a time and a long page would hold up the part being read. It also means that lines are usually added before they are visible. A long paragraph is translated ten sentences at a time, so its first ones show early.
+Paragraphs are translated when they are within one screen of the visible part, because Chrome translates one text at a time and a long page would hold up the part being read. With Google, it also avoids paying for text that is never reached. It also means that lines are usually added before they are visible. A long paragraph is translated ten sentences at a time, so its first ones show early.
 
 ### Finding sentences
 
@@ -41,3 +41,4 @@ Paragraphs are translated when they are within one screen of the visible part, b
 
 - [F-16: Word Translations](F-16-word-translations.md) — settings and which blocks have room
 - [ADR-006](../decisions/006-built-in-translator.md) — why Chrome's built-in translator
+- [ADR-011](../decisions/011-google-translate.md) — why Google is the default

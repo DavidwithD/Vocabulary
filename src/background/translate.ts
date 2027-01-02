@@ -1,8 +1,11 @@
 // ============================================================
-// Word translation with Chrome's built-in, on-device Translator
+// Translation with Google, or Chrome's built-in, on-device Translator
 // ============================================================
 
+import * as store from '../storage/store';
+import { cacheTranslations, getCachedTranslations } from '../storage/translation-cache';
 import type { Language } from '../types';
+import { requestGoogleTranslations } from './google-translate';
 
 // Both last until Chrome stops the worker; translating again takes only milliseconds
 const translators = new Map<string, Promise<Translator>>();
@@ -27,7 +30,7 @@ function getTranslator(source: Language, target: string): Promise<Translator> {
 }
 
 /** Translate texts one by one. Fails if the popup hasn't downloaded the language pack. */
-async function translateTexts(source: Language, target: string, texts: string[]): Promise<Map<string, string>> {
+async function translateWithChrome(source: Language, target: string, texts: string[]): Promise<Map<string, string>> {
   if (typeof Translator === 'undefined') throw new Error('Translation needs a newer Chrome');
   const translator = await getTranslator(source, target);
   const result = new Map<string, string>();
@@ -44,6 +47,30 @@ async function translateTexts(source: Language, target: string, texts: string[])
     result.set(text, translated);
   }
   return result;
+}
+
+/** Translate the texts that weren't translated before in one request. */
+async function translateWithGoogle(
+  apiKey: string,
+  source: Language,
+  target: string,
+  texts: string[]
+): Promise<Map<string, string>> {
+  if (!apiKey) throw new Error('Add a Google API key, or translate with Chrome');
+  const getKey = (text: string) => `${source}:${target}:${text}`;
+  const cached = await getCachedTranslations(texts.map(getKey));
+  const missing = texts.filter((_, i) => cached[i] === undefined);
+  const added = missing.length > 0 ? await requestGoogleTranslations(apiKey, source, target, missing) : [];
+  await cacheTranslations(missing.map((text, i) => [getKey(text), added[i]]));
+  const addedByText = new Map(missing.map((text, i) => [text, added[i]]));
+  return new Map(texts.map((text, i) => [text, cached[i] ?? addedByText.get(text)!]));
+}
+
+async function translateTexts(source: Language, target: string, texts: string[]): Promise<Map<string, string>> {
+  const { translationProvider, googleApiKey } = await store.getMany(['translationProvider', 'googleApiKey']);
+  return translationProvider === 'google'
+    ? translateWithGoogle(googleApiKey, source, target, texts)
+    : translateWithChrome(source, target, texts);
 }
 
 /** Translate words, returned by word. */

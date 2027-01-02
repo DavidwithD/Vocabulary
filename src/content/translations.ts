@@ -138,6 +138,7 @@ export function removeTranslations(): void {
 export function setTargetLanguage(language: string | null): void {
   if (language === targetLanguage) return;
   removeTranslations();
+  if (!language) translations.clear(); // The next ones may come from another translator
   targetLanguage = language;
   [...pageUnfamiliarLemmas.keys(), ...pageLearningLemmas.keys()].forEach(queueTranslation);
 }

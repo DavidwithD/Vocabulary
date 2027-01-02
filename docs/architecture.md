@@ -33,7 +33,7 @@
 | Content Script | `src/content/state.ts`, `src/content/lemmatizer.ts`, `src/content/lemmatizer-fr.ts`, `src/content/lemmatizer-es.ts`, `src/content/lemmatizer-ko.ts`, `src/content/highlighter.ts`, `src/content/interactions.ts` | Highlight matched words on web pages; track per-page word counts          |
 | Word Lists     | `data/cefr-words.js` (English), `data/cefr-words-fr.js` (French), `data/cefr-words-es.js` (Spanish), `data/cefr-words-ko.js` (Korean), `data/cefr-words-ja.js` (Japanese)                                                                              | CEFR-graded vocabulary lists per language                                 |
 | NLP            | `vendor/compromise.min.js` (English), `src/content/lemmatizer-fr.ts` (French), `src/content/lemmatizer-es.ts` (Spanish), `src/background/korean.ts`, `src/content/lemmatizer-ko.ts` (Korean), `src/background/japanese.ts`, `src/content/lemmatizer-ja.ts` (Japanese)                                                          | Lemmatization: map inflected forms to base forms                          |
-| Translations   | `src/content/translations.ts`, `src/content/sentence-translations.ts`, `src/content/sentences.ts`, `src/content/text-blocks.ts`, `content/translations.css`, `src/background/translate.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words or sentences; see [F-16](features/F-16-word-translations.md) and [F-18](features/F-18-sentence-translations.md) |
+| Translations   | `src/content/translations.ts`, `src/content/sentence-translations.ts`, `src/content/sentences.ts`, `src/content/text-blocks.ts`, `content/translations.css`, `src/background/translate.ts`, `src/background/google-translate.ts`, `src/storage/translation-cache.ts`, `src/popup/language-pack.ts`, `src/translation-languages.ts` | Show translations above words or sentences; see [F-16](features/F-16-word-translations.md) and [F-18](features/F-18-sentence-translations.md) |
 | Storage        | Chrome Storage API (`chrome.storage.local`)                                                                                                                                      | Persist word lists (per language), settings                               |
 | Service Worker | `src/background/*.ts`, `src/storage/history.ts`, `src/worker-client.ts` | Only writer of word lists and history; saves and imports backups |
 | Manifest       | `manifest.json`                                                                                                                                                                  | Extension configuration (Manifest V3)                                     |
@@ -70,6 +70,8 @@ Words are stored per language in `chrome.storage.local`:
 | `translationEnabled` | boolean | `false` | Translations on/off |
 | `translationLanguage` | string | `''` | Language to translate into, `''` until chosen |
 | `translationMode` | `'words'` \| `'sentences'` | `'words'` | What translations are shown above |
+| `translationProvider` | `'google'` \| `'chrome'` | `'google'` | What makes the translations; see [ADR-011](decisions/011-google-translate.md) |
+| `googleApiKey` | string | `''` | The user's key for Google Cloud Translation |
 | `lastBackupAt` | number | `0` | When the last backup was saved (ms) |
 
 Status changes are recorded in IndexedDB; see [F-15](features/F-15-history-and-backup.md). The page and popup send changes to the service worker instead of writing word lists themselves.

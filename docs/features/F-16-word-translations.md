@@ -12,7 +12,9 @@ Show a short translation in small grey text above each unknown and learning word
 
 ### Settings
 
-The popup has a "Translate" switch (off by default) and a "Translate into" list that starts with the browser's language. Turning it on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
+The popup has a "Translate" switch (off by default) and a "Translate into" list that starts with the browser's language. "Translate with" chooses between Google, the default, which needs the user's own API key, and Chrome.
+
+With Chrome, turning translation on downloads Chrome's language pack for the pair, once for all sites. Changing either language downloads the new pair. If the popup closes during a download, translation stays off and can be turned on again; the chosen language is kept.
 
 ### Display
 
@@ -29,9 +31,10 @@ The popup has a "Translate" switch (off by default) and a "Translate into" list 
 ### Limits
 
 - Each word's base form is translated on its own, so the meaning may not fit the sentence: "clutching a lantern" gives the clutch of a car.
-- Chrome 138 or later on desktop is required.
+- Chrome's translator needs Chrome 138 or later on desktop.
 
 ## Dependencies
 
 - [F-04: Learning State](F-04-learning-state.md) — which words get a translation
 - [ADR-006](../decisions/006-built-in-translator.md) — why Chrome's built-in translator
+- [ADR-011](../decisions/011-google-translate.md) — why Google is the default

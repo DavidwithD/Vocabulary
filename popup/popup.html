@@ -64,6 +64,19 @@
         </select>
       </div>
 
+      <div class="settings-row">
+        <label for="translationProvider">Translate with:</label>
+        <select id="translationProvider">
+          <option value="google">Google (online)</option>
+          <option value="chrome">Chrome (on this computer)</option>
+        </select>
+      </div>
+
+      <div id="googleKeyRow" class="settings-row" hidden>
+        <label for="googleApiKey">Google API key:</label>
+        <input id="googleApiKey" type="password" placeholder="Paste your key" autocomplete="off" />
+      </div>
+
       <div id="translationStatus" class="translation-status" role="status"></div>
 
       <div id="pageStats" class="page-stats"></div>

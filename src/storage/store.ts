@@ -2,7 +2,7 @@
 // Typed wrapper around chrome.storage.local
 // ============================================================
 
-import type { CefrLevel, Language, TranslationMode, WordEntry } from '../types';
+import type { CefrLevel, Language, TranslationMode, TranslationProvider, WordEntry } from '../types';
 
 /** Shape of all active storage keys with their types and defaults */
 export interface StoreData {
@@ -18,6 +18,9 @@ export interface StoreData {
   /** Language to translate into, '' until one is chosen */
   translationLanguage: string;
   translationMode: TranslationMode;
+  translationProvider: TranslationProvider;
+  /** The user's own key for Google Cloud Translation, '' until entered */
+  googleApiKey: string;
   /** When the last backup file was saved (ms since the epoch), 0 if never */
   lastBackupAt: number;
 }
@@ -39,6 +42,8 @@ const DEFAULTS: StoreData = {
   translationEnabled: false,
   translationLanguage: '',
   translationMode: 'words',
+  translationProvider: 'google',
+  googleApiKey: '',
   lastBackupAt: 0,
 };
 

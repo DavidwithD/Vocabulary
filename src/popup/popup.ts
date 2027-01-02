@@ -9,6 +9,7 @@ import type {
   WordStatus,
   TrackedStatus,
   TranslationMode,
+  TranslationProvider,
   PageStatsResponse,
   UnknownWordsResponse,
 } from '../types';
@@ -16,7 +17,7 @@ import { downloadDictionary, isDictionaryMissing } from '../storage/japanese-dic
 import * as store from '../storage/store';
 import { matchLanguage, TRANSLATION_LANGUAGES } from '../translation-languages';
 import { changeWord, exportBackup, importBackup } from '../worker-client';
-import { downloadLanguagePack, isLanguagePackReady } from './language-pack';
+import { checkLanguagePair, downloadLanguagePack, isLanguagePackReady } from './language-pack';
 
 // Language selector
 const languageSelect = document.getElementById('language') as HTMLSelectElement;
@@ -325,7 +326,7 @@ function setLanguage(language: Language): void {
 
 /** Whether translation is on but lacks its language pack, which Chrome only downloads right after a click. */
 async function needsClickToTranslate(language: Language): Promise<boolean> {
-  if (!translationToggle.checked || navigator.userActivation.isActive) return false;
+  if (!translationToggle.checked || providerSelect.value !== 'chrome' || navigator.userActivation.isActive) return false;
   return !(await isLanguagePackReady(language, translationSelect.value));
 }
 
@@ -398,6 +399,9 @@ cefrLevelSelect.addEventListener('change', () => {
 const translationToggle = document.getElementById('translationToggle') as HTMLInputElement;
 const translationModeSelect = document.getElementById('translationMode') as HTMLSelectElement;
 const translationSelect = document.getElementById('translationLanguage') as HTMLSelectElement;
+const providerSelect = document.getElementById('translationProvider') as HTMLSelectElement;
+const googleKeyRow = document.getElementById('googleKeyRow') as HTMLDivElement;
+const googleKeyInput = document.getElementById('googleApiKey') as HTMLInputElement;
 const translationStatus = document.getElementById('translationStatus') as HTMLDivElement;
 let translationRequest = 0;
 
@@ -405,24 +409,49 @@ Object.entries(TRANSLATION_LANGUAGES).forEach(([code, name]) => {
   translationSelect.add(new Option(name, code));
 });
 
+function showKeyRow(): void {
+  googleKeyRow.hidden = providerSelect.value !== 'google';
+}
+
+/** What is missing before translations can be made, or null if nothing is. */
+async function findMissingSetup(source: Language, target: string): Promise<string | null> {
+  if (providerSelect.value === 'google') {
+    return googleKeyInput.value.trim() ? null : 'Paste your Google API key, or translate with Chrome instead.';
+  }
+  if (await isLanguagePackReady(source, target)) return null;
+  return 'The language pack is missing. Turn translation off and on to download it.';
+}
+
 async function loadTranslationSettings(): Promise<void> {
-  const { translationEnabled, translationLanguage, translationMode } = await store.getMany([
-    'translationEnabled',
-    'translationLanguage',
-    'translationMode',
-  ]);
+  const { translationEnabled, translationLanguage, translationMode, translationProvider, googleApiKey } =
+    await store.getMany([
+      'translationEnabled',
+      'translationLanguage',
+      'translationMode',
+      'translationProvider',
+      'googleApiKey',
+    ]);
+  providerSelect.value = translationProvider;
+  googleKeyInput.value = googleApiKey;
+  showKeyRow();
   translationModeSelect.value = translationMode;
   translationToggle.checked = translationEnabled;
   translationSelect.value = translationLanguage || matchLanguage(navigator.language);
-  if (translationEnabled && !(await isLanguagePackReady(currentLang, translationLanguage))) {
-    translationStatus.textContent =
-      'The language pack is missing. Turn translation off and on to download it.';
+  if (translationEnabled) {
+    translationStatus.textContent = await findMissingSetup(currentLang, translationLanguage);
   }
 }
 
+/** Get ready to translate a pair, or throw a message meant for the user. */
+async function prepareTranslator(target: string, onProgress: (fraction: number) => void): Promise<void> {
+  checkLanguagePair(currentLang, target);
+  if (providerSelect.value === 'chrome') return downloadLanguagePack(currentLang, target, onProgress);
+  if (!googleKeyInput.value.trim()) throw new Error('Paste your Google API key, then turn translation on.');
+}
+
 /**
- * Download the language pack, then turn translation on.
- * It is off meanwhile, so pages only ask for translations that Chrome can make.
+ * Get the translator ready, then turn translation on.
+ * It is off meanwhile, so pages only ask for translations that can be made.
  */
 async function turnOnTranslation(): Promise<void> {
   const request = ++translationRequest;
@@ -439,7 +468,7 @@ async function turnOnTranslation(): Promise<void> {
       store.set('translationEnabled', false),
       store.set('translationLanguage', target),
     ]);
-    await downloadLanguagePack(currentLang, target, showProgress);
+    await prepareTranslator(target, showProgress);
     if (request !== translationRequest) return;
     await store.set('translationEnabled', true);
     translationStatus.textContent = '';
@@ -463,6 +492,19 @@ translationToggle.addEventListener('change', () => {
 
 translationModeSelect.addEventListener('change', () => {
   store.set('translationMode', translationModeSelect.value as TranslationMode);
+});
+
+providerSelect.addEventListener('change', async () => {
+  showKeyRow();
+  translationStatus.textContent = '';
+  await store.set('translationProvider', providerSelect.value as TranslationProvider);
+  if (translationToggle.checked) turnOnTranslation();
+});
+
+// Not 'change', which doesn't fire if the popup closes while the field is focused
+googleKeyInput.addEventListener('input', () => {
+  translationStatus.textContent = '';
+  store.set('googleApiKey', googleKeyInput.value.trim());
 });
 
 translationSelect.addEventListener('change', () => {

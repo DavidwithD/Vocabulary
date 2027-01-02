@@ -56,6 +56,19 @@ async function openPopup(pageStats = PAGE_STATS): Promise<void> {
 /** Let everything that isn't waiting for a download or a held write finish. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
+function enterKey(key: string): void {
+  const input = document.getElementById('googleApiKey') as HTMLInputElement;
+  input.value = key;
+  input.dispatchEvent(new Event('input'));
+}
+
+function chooseProvider(provider: string): void {
+  const select = document.getElementById('translationProvider') as HTMLSelectElement;
+  select.value = provider;
+  select.dispatchEvent(new Event('change'));
+}
+
+const isKeyRowHidden = () => (document.getElementById('googleKeyRow') as HTMLElement).hidden;
 const statusText = () => document.getElementById('translationStatus')!.textContent;
 
 function chooseTarget(language: string): void {
@@ -71,7 +84,7 @@ function switchTranslation(on: boolean): void {
 }
 
 beforeEach(() => {
-  stored = {};
+  stored = { translationProvider: 'chrome' };
   holdWrites = false;
   heldWrites = [];
   // happy-dom has no Option constructor
@@ -136,5 +149,50 @@ describe('translation settings in the popup', () => {
   it('shows why words on the page have no translation', async () => {
     await openPopup({ ...PAGE_STATS, translationError: 'bad word' });
     expect(statusText()).toContain('bad word');
+  });
+});
+
+describe('translating with Google, the default', () => {
+  beforeEach(() => {
+    stored = {};
+  });
+
+  it('turns on without a language pack once there is a key', async () => {
+    await openPopup();
+    expect(isKeyRowHidden()).toBe(false);
+    chooseTarget('de');
+    enterKey(' my-key ');
+    switchTranslation(true);
+    await settle();
+    expect(stored).toMatchObject({ googleApiKey: 'my-key', translationEnabled: true });
+  });
+
+  it('stays off and asks for a key when there is none', async () => {
+    await openPopup();
+    chooseTarget('de');
+    switchTranslation(true);
+    await settle();
+    expect(stored.translationEnabled).toBe(false);
+    expect(statusText()).toContain('API key');
+  });
+
+  it('asks for a key if translation was on before Google was the default', async () => {
+    Object.assign(stored, { translationEnabled: true, translationLanguage: 'de' });
+    await openPopup();
+    expect(statusText()).toContain('API key');
+    enterKey('my-key');
+    expect(statusText()).toBe('');
+  });
+
+  it('downloads the language pack when changed to Chrome while on', async () => {
+    Object.assign(stored, { translationEnabled: true, translationLanguage: 'de', googleApiKey: 'my-key' });
+    await openPopup();
+    chooseProvider('chrome');
+    await settle();
+    expect(isKeyRowHidden()).toBe(true);
+    expect(stored).toMatchObject({ translationProvider: 'chrome', translationEnabled: false });
+    finishDownload();
+    await settle();
+    expect(stored.translationEnabled).toBe(true);
   });
 });

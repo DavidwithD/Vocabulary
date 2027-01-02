@@ -13,6 +13,7 @@
 | [007](007-korean-lemmatizer.md) | Match Korean words against generated stems | 2026-12-29 | `superseded` |
 | [008](008-garu-ko.md) | Analyze Korean with garu-ko in the service worker | 2026-12-30 | `accepted` |
 | [010](010-kuromoji.md) | Analyze Japanese with kuromoji in the service worker, with a downloaded dictionary | 2027-01-01 | `accepted` |
+| [011](011-google-translate.md) | Translate with Google by default, using the user's own key | 2027-01-02 | `accepted` |
 
 <!-- Add new decisions here -->
 

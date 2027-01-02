@@ -271,7 +271,10 @@ export function setSentenceLanguage(language: string | null): void {
   if (language === targetLanguage) return;
   removeSentences();
   targetLanguage = language;
-  if (!language) return;
+  if (!language) {
+    translations.clear(); // The next ones may come from another translator
+    return;
+  }
   observer ??= new IntersectionObserver(onBlocksReached, { rootMargin: AHEAD });
   for (const map of [pageUnfamiliarLemmas, pageLearningLemmas]) {
     for (const spans of map.values()) queueSentences([...spans].map((span) => span.parentElement));

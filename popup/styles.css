@@ -134,7 +134,12 @@ ul li .delete-btn:hover {
   color: #868e96;
 }
 
-.settings-row select {
+.settings-row[hidden] {
+  display: none;
+}
+
+.settings-row select,
+.settings-row input[type='password'] {
   padding: 4px 8px;
   border: 1px solid #dee2e6;
   border-radius: 4px;
